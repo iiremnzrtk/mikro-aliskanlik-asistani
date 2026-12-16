@@ -1,0 +1,30 @@
+/* LumiFlow Soft Pastel Tasarım Tokenları */
+
+:root {
+  /* Renk Paleti */
+  --bg-main: #FCFBF9;
+  --surface-card: #FFFFFF;
+  --surface-lilac: #EDE4FA;
+  --surface-soft: #F7F3FC;
+  --accent-purple: #D8C7F0;
+  --accent-purple-strong: #B99CE4;
+  --accent-pink: #FADADD;
+  --accent-pink-strong: #F7C8D0;
+  --accent-mint: #DFF3EA;
+  --text-plum: #3B2D4A;
+  --text-muted: #6E5D80;
+  --border-soft: rgba(59, 45, 74, 0.08);
+
+  /* Tipografi */
+  --font-sans: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Nunito", "Plus Jakarta Sans", "Segoe UI", sans-serif;
+
+  /* Köşe Yuvarlaklıkları & Gölgeler */
+  --radius-xl: 24px;
+  --radius-lg: 20px;
+  --radius-md: 16px;
+  --radius-pill: 999px;
+  --shadow-soft: 0 10px 30px rgba(59, 45, 74, 0.06);
+  --shadow-hover: 0 14px 36px rgba(59, 45, 74, 0.1);
+  --transition-smooth: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}

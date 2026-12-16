@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LumiFlow — Mikro-Alışkanlık & Enerji Denge Asistanı</title>
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">🫧</div>
+        <div>
+          <h1 class="brand-title">LumiFlow</h1>
+          <p class="brand-subtitle">Mikro-Alışkanlık & Enerji Denge Asistanı</p>
+        </div>
+      </div>
+
+      <div class="slot-pill-group" role="group" aria-label="Saat dilimi seçimi">
+        <button type="button" class="slot-btn" data-slot="Sabah">Sabah</button>
+        <button type="button" class="slot-btn" data-slot="Öğleden Sonra">Öğleden Sonra</button>
+        <button type="button" class="slot-btn" data-slot="Akşam">Akşam</button>
+        <button type="button" class="slot-btn" data-slot="Gece">Gece</button>
+      </div>
+    </header>
+
+    <!-- Faz 5: Ana Sekme Geçişi -->
+    <nav class="view-tabs" role="tablist" aria-label="Görünüm sekmeleri">
+      <button type="button" class="view-tab-btn is-active" role="tab" aria-selected="true" aria-controls="workspaceTabPanel" data-tab="workspace">
+        🌿 Odak &amp; Mola
+      </button>
+      <button type="button" class="view-tab-btn" role="tab" aria-selected="false" aria-controls="trendsTabPanel" data-tab="trends">
+        ✨ Haftalık Trend &amp; Rozetler
+      </button>
+    </nav>
+
+    <div id="workspaceTabPanel" class="tab-panel" role="tabpanel" data-tab-panel="workspace">
+    <main class="main-grid">
+      <!-- Sol Panel: Aktif Maskot Rehberi -->
+      <section class="card mascot-card" aria-label="Lumi Maskot Rehberi">
+        <div id="mascotStage" class="mascot-stage" data-mood="calm"></div>
+        <span id="mascotMoodTag" class="mascot-mood-tag">Sakin & Dengeli</span>
+        <div id="mascotBubble" class="speech-bubble" aria-live="polite">
+          Merhaba! Bugünkü enerjine göre en nazik çalışma ritmini birlikte seçelim.
+        </div>
+      </section>
+
+      <!-- Sağ Panel: Başlangıç Check-in Kartı -->
+      <section class="card" aria-label="Başlangıç Check-in Kartı">
+        <div class="checkin-header">
+          <h2 class="checkin-title">Başlangıç Check-in</h2>
+          <p class="checkin-desc">
+            Şu anki enerji ve odak düzeyini tek tıkla seç, Lumi sana uygun ritmi önersin.
+          </p>
+        </div>
+
+        <div class="rating-section" data-scale="energy">
+          <div class="rating-label-row">
+            <span class="rating-label">Enerji Seviyen</span>
+            <span id="energyHint" class="rating-hint">1 – 5 arası seç</span>
+          </div>
+          <div class="rating-scale" role="group" aria-label="Enerji seviyesi">
+            <button type="button" class="rate-btn" data-value="1" aria-pressed="false">
+              <span class="rate-num">1</span>
+              <span class="rate-text">Çok Düşük</span>
+            </button>
+            <button type="button" class="rate-btn" data-value="2" aria-pressed="false">
+              <span class="rate-num">2</span>
+              <span class="rate-text">Düşük</span>
+            </button>
+            <button type="button" class="rate-btn" data-value="3" aria-pressed="false">
+              <span class="rate-num">3</span>
+              <span class="rate-text">Orta</span>
+            </button>
+            <button type="button" class="rate-btn" data-value="4" aria-pressed="false">
+              <span class="rate-num">4</span>
+              <span class="rate-text">İyi</span>
+            </button>
+            <button type="button" class="rate-btn" data-value="5" aria-pressed="false">
+              <span class="rate-num">5</span>
+              <span class="rate-text">Yüksek</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="rating-section" data-scale="focus">
+          <div class="rating-label-row">
+            <span class="rating-label">Odak Puanın</span>
+            <span id="focusHint" class="rating-hint">1 – 5 arası seç</span>
+          </div>
+          <div class="rating-scale" role="group" aria-label="Odak puanı">
+            <button type="button" class="rate-btn" data-value="1" aria-pressed="false">
+              <span class="rate-num">1</span>
+              <span class="rate-text">Dağınık</span>
+            </button>
+            <button type="button" class="rate-btn" data-value="2" aria-pressed="false">
+              <span class="rate-num">2</span>
+              <span class="rate-text">Zorlanıyor</span>
+            </button>
+            <button type="button" class="rate-btn" data-value="3" aria-pressed="false">
+              <span class="rate-num">3</span>
+              <span class="rate-text">Dengeli</span>
+            </button>
+            <button type="button" class="rate-btn" data-value="4" aria-pressed="false">
+              <span class="rate-num">4</span>
+              <span class="rate-text">Net</span>
+            </button>
+            <button type="button" class="rate-btn" data-value="5" aria-pressed="false">
+              <span class="rate-num">5</span>
+              <span class="rate-text">Derin</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="checkinSubmitBtn" type="button" class="primary-btn" disabled>
+          Ritmi Öner & Check-in Kaydet
+        </button>
+
+        <div id="checkinStatus" class="status-message" aria-live="polite"></div>
+
+        <div id="recommendationPanel" class="recommendation-panel" hidden>
+          <div class="rec-top">
+            <h3 id="recModeName" class="rec-mode-name"></h3>
+            <span id="recRhythmPill" class="rec-rhythm-pill"></span>
+          </div>
+          <div id="softModeNotice" class="soft-mode-notice" hidden>
+            <strong>🌸 Yumuşak Mod Etkin:</strong> Günlük odak hedefin 15 dakikaya esnetildi. Küçük bir adımla başlaman yeterli.
+          </div>
+          <div id="microTasksWrap" class="micro-tasks-wrap" hidden>
+            <p class="micro-tasks-title">Yumuşak Mod Mikro Görev Önerileri:</p>
+            <div id="microTaskList" class="micro-task-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Faz 4: Odak Zamanlayıcısı, 20-20-20 Göz Dinlendirme & Mikro Mola Kartları -->
+    <section class="timer-break-grid" aria-label="Odak Zamanlayıcısı ve Mikro Molalar">
+      <!-- Sol Kart: Dairesel Odak & Mola Zamanlayıcısı -->
+      <article class="card timer-card">
+        <div class="section-header-row">
+          <div>
+            <h2 class="checkin-title">Odak & Mola Zamanlayıcısı</h2>
+            <p class="checkin-desc">Ritmini seç, 20-20-20 göz korumasıyla dengeli odaklan.</p>
+          </div>
+          <span id="timerPhaseBadge" class="phase-badge" data-phase="idle">Hazır</span>
+        </div>
+
+        <div class="preset-bar" role="group" aria-label="Zamanlayıcı ritim seçenekleri">
+          <button type="button" class="preset-btn is-active" data-preset="25-5" data-focus="25" data-break="5">25 / 5</button>
+          <button type="button" class="preset-btn" data-preset="45-10" data-focus="45" data-break="10">45 / 10</button>
+          <button type="button" class="preset-btn" data-preset="custom">Özel</button>
+        </div>
+
+        <form id="customRhythmForm" class="custom-rhythm-form" hidden>
+          <label class="custom-field">
+            <span>Odak (dk)</span>
+            <input id="customFocusInput" type="number" min="5" max="120" value="25" required>
+          </label>
+          <label class="custom-field">
+            <span>Mola (dk)</span>
+            <input id="customBreakInput" type="number" min="1" max="60" value="5" required>
+          </label>
+          <button type="submit" class="secondary-btn">Uygula</button>
+        </form>
+
+        <div class="timer-ring-wrap">
+          <svg class="timer-ring-svg" viewBox="0 0 220 220" aria-hidden="true">
+            <circle class="timer-ring-bg" cx="110" cy="110" r="94"></circle>
+            <circle id="timerRingProgress" class="timer-ring-progress" cx="110" cy="110" r="94"></circle>
+          </svg>
+          <div class="timer-ring-center">
+            <span id="timerDisplay" class="timer-display">25:00</span>
+            <span id="timerSubLabel" class="timer-sub-label">Odak · 25 dk / 5 dk</span>
+            <span id="timerSoftTag" class="timer-soft-tag" hidden>Yumuşak Mod</span>
+            <span id="activeMicroTaskPill" class="active-micro-task-pill" hidden></span>
+          </div>
+        </div>
+
+        <!-- 20-20-20 Göz Dinlendirme Mini Sayacı -->
+        <div id="eyeRestBanner" class="eye-rest-banner" hidden aria-live="polite">
+          <div class="eye-rest-head">
+            <span class="eye-rest-title">👀 20-20-20 Göz Dinlendirme</span>
+            <span id="eyeRestCountdown" class="eye-rest-countdown">20 sn</span>
+          </div>
+          <p class="eye-rest-desc">20 saniye boyunca yaklaşık 6 metre uzağa bakarak gözlerini dinlendir.</p>
+          <div class="eye-rest-progress-track">
+            <div id="eyeRestProgressBar" class="eye-rest-progress-bar"></div>
+          </div>
+          <div class="eye-rest-actions">
+            <button id="eyeRestSkipBtn" type="button" class="ghost-btn">Atla</button>
+          </div>
+        </div>
+
+        <div class="timer-controls">
+          <button id="timerStartPauseBtn" type="button" class="primary-btn timer-main-btn">Başlat</button>
+          <button id="timerResetBtn" type="button" class="secondary-btn">Sıfırla</button>
+          <button id="timerCompleteBtn" type="button" class="secondary-btn" disabled>Oturumu Bitir</button>
+        </div>
+
+        <div class="timer-footer-meta">
+          <span id="eyeRestCountBadge" class="meta-pill">👀 20-20-20: 0</span>
+          <button id="eyeRestQuickBtn" type="button" class="ghost-btn" title="20 saniyelik göz dinlendirme başlat">
+            Şimdi Göz Dinlendir
+          </button>
+        </div>
+
+        <div id="timerStatus" class="status-message" aria-live="polite"></div>
+      </article>
+
+      <!-- Sağ Kart: 45-60 sn Mikro Mola Kartları & Geri Dönüş Takibi -->
+      <article class="card microbreak-card">
+        <div class="section-header-row">
+          <div>
+            <h2 class="checkin-title">Mikro Mola Kartları</h2>
+            <p class="checkin-desc">45–60 saniyelik nazik molalarla zihnini ve bedenini tazele.</p>
+          </div>
+          <span class="phase-badge">45–60 sn</span>
+        </div>
+
+        <div id="microBreakCards" class="microbreak-list">
+          <button type="button" class="microbreak-item" data-break-type="Nefes" data-duration="45" data-title="4-7-8 Sakin Nefes" data-guide="4 saniye burundan nefes al, 7 saniye tut, 8 saniye yavaşça ver.">
+            <span class="mb-icon" aria-hidden="true">🌬️</span>
+            <span class="mb-info">
+              <strong class="mb-title">4-7-8 Sakin Nefes</strong>
+              <span class="mb-sub">4 sn al · 7 sn tut · 8 sn yavaşça ver</span>
+            </span>
+            <span class="mb-duration">45 sn</span>
+          </button>
+
+          <button type="button" class="microbreak-item" data-break-type="Esneme" data-duration="60" data-title="Omuz & Boyun Gevşetme" data-guide="Omuzlarını kulaklarından uzaklaştırıp geriye yuvarla, boynunu sağa ve sola nazikçe eğ.">
+            <span class="mb-icon" aria-hidden="true">🧘</span>
+            <span class="mb-info">
+              <strong class="mb-title">Omuz & Boyun Gevşetme</strong>
+              <span class="mb-sub">Omuzları geriye yuvarla, boynu nazikçe esnet</span>
+            </span>
+            <span class="mb-duration">60 sn</span>
+          </button>
+
+          <button type="button" class="microbreak-item" data-break-type="Göz Dinlendirme" data-duration="45" data-title="Uzak Nokta Göz Dinlendirme" data-guide="Ekrandan başını kaldır, 6 metre ötedeki sabit bir noktaya yumuşakça odaklan ve gözlerini kırp.">
+            <span class="mb-icon" aria-hidden="true">👀</span>
+            <span class="mb-info">
+              <strong class="mb-title">Uzak Nokta Göz Dinlendirme</strong>
+              <span class="mb-sub">Ekrandan uzaklaş, uzak bir noktaya odaklan</span>
+            </span>
+            <span class="mb-duration">45 sn</span>
+          </button>
+        </div>
+
+        <!-- Aktif Mikro Mola Sayacı -->
+        <div id="activeBreakPanel" class="active-break-panel" hidden aria-live="polite">
+          <div class="active-break-top">
+            <strong id="activeBreakTitle" class="active-break-title"></strong>
+            <span id="activeBreakCountdown" class="active-break-countdown">00:45</span>
+          </div>
+          <p id="activeBreakGuide" class="active-break-guide"></p>
+          <div class="eye-rest-progress-track">
+            <div id="activeBreakProgressBar" class="eye-rest-progress-bar"></div>
+          </div>
+          <div class="active-break-actions">
+            <button id="activeBreakFinishBtn" type="button" class="secondary-btn">Molayı Bitir</button>
+            <button id="activeBreakCancelBtn" type="button" class="ghost-btn">Vazgeç</button>
+          </div>
+        </div>
+
+        <!-- Mola Sonrası Geri Dönüş Sorusu -->
+        <div id="returnFeedbackPanel" class="return-feedback-panel" hidden aria-live="polite">
+          <p class="return-prompt">
+            Lumi soruyor: <strong>"Mola sonrası işe geri dönüş ne kadar kolaydı?"</strong>
+          </p>
+          <div class="return-btn-group" role="group" aria-label="Mola sonrası işe geri dönüş zorluğu">
+            <button type="button" class="return-btn" data-difficulty="Kolay">🌿 Kolay</button>
+            <button type="button" class="return-btn" data-difficulty="Orta">🌤️ Orta</button>
+            <button type="button" class="return-btn" data-difficulty="Zor">🌊 Zor</button>
+          </div>
+        </div>
+
+        <div id="breakStatus" class="status-message" aria-live="polite"></div>
+      </article>
+    </section>
+    </div>
+
+    <!-- Faz 5: Haftalık Trend & Rozetler Sekmesi -->
+    <section id="trendsTabPanel" class="tab-panel trends-panel" role="tabpanel" data-tab-panel="trends" hidden>
+      <!-- Maskot Haftalık İçgörü Kartı -->
+      <article id="weeklyInsightCard" class="card insight-card" aria-label="Haftalık Maskot İçgörüsü">
+        <div class="insight-head">
+          <div class="insight-badge-pill">🫧 Lumi Haftalık İçgörüsü</div>
+          <button id="refreshTrendsBtn" type="button" class="ghost-btn">Yenile</button>
+        </div>
+        <p id="weeklyInsightText" class="insight-quote">
+          Haftalık odak ve mola verilerin yükleniyor...
+        </p>
+        <div class="insight-metrics">
+          <div class="metric-chip">
+            <span class="metric-label">Toplam Odak</span>
+            <strong id="metricTotalFocus" class="metric-value">0 dk</strong>
+          </div>
+          <div class="metric-chip">
+            <span class="metric-label">Tamamlanan Oturum</span>
+            <strong id="metricTotalSessions" class="metric-value">0</strong>
+          </div>
+          <div class="metric-chip">
+            <span class="metric-label">20-20-20 Göz Molası</span>
+            <strong id="metricTotalEyeRests" class="metric-value">0</strong>
+          </div>
+          <div class="metric-chip">
+            <span class="metric-label">Kazanılan Rozet</span>
+            <strong id="metricBadgeCount" class="metric-value">0 / 5</strong>
+          </div>
+        </div>
+      </article>
+
+      <!-- Rozet Galerisi -->
+      <article class="card badges-card" aria-label="Rozet Galerisi">
+        <div class="section-header-row">
+          <div>
+            <h2 class="checkin-title">Rozet Galerisi</h2>
+            <p class="checkin-desc">Mikro-alışkanlık adımlarınla açılan nazik başarı rozetlerin.</p>
+          </div>
+          <span id="badgeSummaryPill" class="phase-badge">0 / 5 Açıldı</span>
+        </div>
+        <div id="badgeGalleryGrid" class="badge-gallery-grid"></div>
+      </article>
+
+      <!-- Haftalık Trend Tablosu -->
+      <article class="card trends-table-card" aria-label="Haftalık Trend Tablosu">
+        <div class="section-header-row">
+          <div>
+            <h2 class="checkin-title">Gün &amp; Saat Dilimi Trendleri</h2>
+            <p class="checkin-desc">Son 7 gündeki odak süresi, ortalama enerji, göz molası ve en iyi toparlayan mola türü.</p>
+          </div>
+        </div>
+
+        <div id="trendsStatus" class="status-message" aria-live="polite"></div>
+
+        <div class="trends-table-wrap">
+          <table class="trends-table">
+            <thead>
+              <tr>
+                <th>Tarih / Gün</th>
+                <th>Saat Dilimi</th>
+                <th>Odak Süresi</th>
+                <th>Ort. Enerji &amp; Odak</th>
+                <th>20-20-20</th>
+                <th>En İyi Mola</th>
+              </tr>
+            </thead>
+            <tbody id="weeklyTrendsTableBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </div>
+
+  <!-- Faz 5: Maskot Rozet Kutlama Kartı -->
+  <div id="badgeCelebrationModal" class="celebration-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="celebrationBadgeTitle">
+    <div class="celebration-card">
+      <div class="celebration-confetti" aria-hidden="true">
+        <span>✨</span><span>🌸</span><span>🫧</span><span>💜</span><span>🎉</span><span>✨</span>
+      </div>
+      <div class="celebration-tag">Yeni Rozet Kazanıldı!</div>
+      <div id="celebrationBadgeIcon" class="celebration-icon" aria-hidden="true">🌟</div>
+      <h2 id="celebrationBadgeTitle" class="celebration-title"></h2>
+      <p id="celebrationBadgeDesc" class="celebration-desc"></p>
+      <p id="celebrationMascotMsg" class="celebration-mascot-msg"></p>
+      <button id="celebrationCloseBtn" type="button" class="primary-btn">Harika, Devam Et!</button>
+    </div>
+  </div>
+
+  <script src="/static/js/mascot.js"></script>
+  <script src="/static/js/checkin.js"></script>
+  <script src="/static/js/timer.js"></script>
+  <script src="/static/js/insights.js"></script>
+</body>
+</html>

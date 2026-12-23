@@ -6,12 +6,12 @@
 ---
 
 ## ✅ Faz 2 To-Do Listesi
-- [ ] `git checkout -b feat/faz-2-backend-maskot-motoru` komutunu çalıştır.
-- [ ] `app/database.py` içinde güvenli, parametreli PyMySQL bağlantı yardımcısını yaz.
-- [ ] `app/schemas.py` içinde Pydantic v2 doğrulama şemalarını oluştur.
-- [ ] `app/mascot_engine.py` içinde aktif maskot karar kurallarını (ritim önerisi, Yumuşak Mod görev listesi, haftalık içgörü cümlesi, rozet tetikleyici) kodla.
-- [ ] `app/main.py` içinde REST API endpoint'lerini oluştur ve `/docs` (Swagger) üzerinden test et.
-- [ ] `git add . && git commit -m "feat(faz-2): fastapi endpointleri ve maskot karar motoru"` ile fazı kapat.
+- [x] `git checkout -b feat/faz-2-backend-maskot-motoru` komutunu çalıştır.
+- [x] `app/database.py` içinde güvenli, parametreli PyMySQL bağlantı yardımcısını yaz.
+- [x] `app/schemas.py` içinde Pydantic v2 doğrulama şemalarını oluştur.
+- [x] `app/mascot_engine.py` içinde aktif maskot karar kurallarını (ritim önerisi, Yumuşak Mod görev listesi, haftalık içgörü cümlesi, rozet tetikleyici) kodla.
+- [x] `app/main.py` içinde REST API endpoint'lerini oluştur ve `/docs` (Swagger) üzerinden test et.
+- [x] `git add . && git commit -m "feat(faz-2): fastapi endpointleri ve maskot karar motoru"` ile fazı kapat.
 
 ---
 

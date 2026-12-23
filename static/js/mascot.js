@@ -1,114 +1,114 @@
 /**
- * LumiFlow Aktif Maskot Kontrolcüsü
- * 4 ruh hali (calm, focused, gentle, celebrate) ve konuşma balonu geçişleri.
+ * LumiFlow Kızıl Panda Maskot & Besleme Motoru
+ * Kullanıcının paylaştığı Kızıl Panda fotoğrafını dinamik duygu ifadeleri,
+ * seviye/XP, tokluk/mutluluk barları ve besleme sistemiyle yönetir.
  */
+
+const PET_STORAGE_KEY = "lumiflow_pet_state_v1";
 
 const MOOD_META = {
   calm: {
     label: "Sakin & Dengeli",
-    bodyFill: "#EDE4FA",
-    cheekFill: "#FADADD",
-    glowColor: "#D8C7F0",
+    badge: "🌿",
+    overlayHtml: `<span class="panda-fx fx-sparkle">✨</span>`,
   },
   focused: {
     label: "Derin Odak",
-    bodyFill: "#D8C7F0",
-    cheekFill: "#F7C8D0",
-    glowColor: "#B99CE4",
+    badge: "🎯",
+    overlayHtml: `<span class="panda-fx fx-focus">🎯</span><span class="panda-fx fx-sparkle">✨</span>`,
   },
   gentle: {
-    label: "Şefkatli & Yumuşak Mod",
-    bodyFill: "#FADADD",
-    cheekFill: "#F7C8D0",
-    glowColor: "#F7C8D0",
+    label: "Şefkatli & Yumuşak",
+    badge: "🌸",
+    overlayHtml: `<span class="panda-fx fx-heart">🌸</span>`,
+  },
+  happy: {
+    label: "Çok Mutlu!",
+    badge: "😊",
+    overlayHtml: `<span class="panda-fx fx-heart">💛</span><span class="panda-fx fx-sparkle">✨</span>`,
   },
   celebrate: {
     label: "Kutlama Zamanı!",
-    bodyFill: "#EDE4FA",
-    cheekFill: "#F7C8D0",
-    glowColor: "#FADADD",
+    badge: "🎉",
+    overlayHtml: `<span class="panda-fx fx-crown">👑</span><span class="panda-fx fx-heart">🎉</span><span class="panda-fx fx-sparkle">✨</span>`,
+  },
+  sad: {
+    label: "Biraz Üzgün & Aç",
+    badge: "🥺",
+    overlayHtml: `<span class="panda-fx fx-tear">💧</span><span class="panda-fx fx-cloud">☁️</span>`,
+  },
+  angry: {
+    label: "Küstüm / Kızgın!",
+    badge: "😤",
+    overlayHtml: `<span class="panda-fx fx-angry-brows">💢</span><span class="panda-fx fx-steam">💨</span>`,
+  },
+  eating: {
+    label: "Keyifle Yiyor!",
+    badge: "😋",
+    overlayHtml: `<span class="panda-fx fx-eat">🎋</span><span class="panda-fx fx-heart">💛</span>`,
   },
 };
 
-function buildMascotSvg(mood) {
+const DEFAULT_PET_STATE = {
+  pet_name: "Lumi",
+  level: 1,
+  xp: 20,
+  xp_to_next: 100,
+  hunger: 65,
+  happiness: 75,
+  mood: "calm",
+  bamboo_count: 2,
+  apple_count: 1,
+  berry_count: 0,
+  total_feeds: 0,
+};
+
+const LOCAL_FOOD_CFG = {
+  bamboo: {
+    key: "bamboo_count",
+    label: "Taze Bambu Yaprağı",
+    hunger: 20,
+    happiness: 12,
+    xp: 15,
+    emoji: "🎋",
+    reaction: "Kıtır kıtır taze bambu! Kızıl Pandan Lumi çok mutlu oldu 🎋✨",
+  },
+  apple: {
+    key: "apple_count",
+    label: "Tatlı Kırmızı Elma",
+    hunger: 30,
+    happiness: 20,
+    xp: 25,
+    emoji: "🍎",
+    reaction: "Mis gibi elma! Lumi yanaklarını şişirip keyifle çiğniyor 🍎💛",
+  },
+  berry: {
+    key: "berry_count",
+    label: "Altın Çilek",
+    hunger: 45,
+    happiness: 30,
+    xp: 45,
+    emoji: "🍓",
+    reaction: "Vay canına, Altın Çilek! Lumi sevinçten zıplıyor 🍓🌟",
+  },
+};
+
+function buildMascotPortrait(mood) {
   const safeMood = MOOD_META[mood] ? mood : "calm";
-  const palette = MOOD_META[safeMood];
-
-  let eyesAndMouth = "";
-  let extras = "";
-
-  if (safeMood === "calm") {
-    eyesAndMouth = `
-      <path d="M52 72 Q58 67 64 72" fill="none" stroke="#3B2D4A" stroke-width="3.2" stroke-linecap="round"/>
-      <path d="M84 72 Q90 67 96 72" fill="none" stroke="#3B2D4A" stroke-width="3.2" stroke-linecap="round"/>
-      <path d="M67 86 Q74 92 81 86" fill="none" stroke="#3B2D4A" stroke-width="3" stroke-linecap="round"/>
-    `;
-    extras = `
-      <circle cx="32" cy="46" r="3" fill="#D8C7F0" opacity="0.85"/>
-      <circle cx="116" cy="52" r="2.5" fill="#FADADD" opacity="0.9"/>
-    `;
-  } else if (safeMood === "focused") {
-    eyesAndMouth = `
-      <circle cx="58" cy="71" r="4.8" fill="#3B2D4A"/>
-      <circle cx="90" cy="71" r="4.8" fill="#3B2D4A"/>
-      <circle cx="59.6" cy="69.4" r="1.6" fill="#FFFFFF"/>
-      <circle cx="91.6" cy="69.4" r="1.6" fill="#FFFFFF"/>
-      <path d="M51 62 L64 64" fill="none" stroke="#3B2D4A" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M97 62 L84 64" fill="none" stroke="#3B2D4A" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M68 86 Q74 89 80 86" fill="none" stroke="#3B2D4A" stroke-width="2.8" stroke-linecap="round"/>
-    `;
-    extras = `
-      <path d="M74 22 L76.8 29 L84 31.5 L76.8 34 L74 41 L71.2 34 L64 31.5 L71.2 29 Z" fill="#B99CE4"/>
-      <circle cx="116" cy="42" r="3" fill="#D8C7F0"/>
-    `;
-  } else if (safeMood === "gentle") {
-    eyesAndMouth = `
-      <path d="M52 70 Q58 75 64 70" fill="none" stroke="#3B2D4A" stroke-width="3" stroke-linecap="round"/>
-      <path d="M84 70 Q90 75 96 70" fill="none" stroke="#3B2D4A" stroke-width="3" stroke-linecap="round"/>
-      <path d="M69 86 Q74 90 79 86" fill="none" stroke="#3B2D4A" stroke-width="2.8" stroke-linecap="round"/>
-    `;
-    extras = `
-      <path d="M112 42 C112 38 118 38 118 42 C118 38 124 38 124 42 C124 47 118 51 118 51 C118 51 112 47 112 42 Z" fill="#F7C8D0"/>
-      <circle cx="30" cy="54" r="3" fill="#FADADD"/>
-    `;
-  } else {
-    // celebrate
-    eyesAndMouth = `
-      <path d="M52 72 L58 65 L64 72" fill="none" stroke="#3B2D4A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M84 72 L90 65 L96 72" fill="none" stroke="#3B2D4A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M64 84 Q74 96 84 84 Z" fill="#F7C8D0" stroke="#3B2D4A" stroke-width="2.6" stroke-linejoin="round"/>
-    `;
-    extras = `
-      <path d="M28 40 L30 45 L35 47 L30 49 L28 54 L26 49 L21 47 L26 45 Z" fill="#F7C8D0"/>
-      <path d="M118 36 L120.5 42 L126.5 44 L120.5 46.5 L118 52 L115.5 46.5 L109.5 44 L115.5 42 Z" fill="#B99CE4"/>
-      <circle cx="42" cy="28" r="2.8" fill="#D8C7F0"/>
-      <circle cx="105" cy="28" r="2.8" fill="#FADADD"/>
-    `;
-  }
+  const meta = MOOD_META[safeMood];
 
   return `
-    <svg class="mascot-svg" viewBox="0 0 148 148" role="img" aria-label="Lumi maskot (${palette.label})">
-      <defs>
-        <radialGradient id="lumiGrad" cx="40%" cy="35%" r="65%">
-          <stop offset="0%" stop-color="#FFFFFF"/>
-          <stop offset="65%" stop-color="${palette.bodyFill}"/>
-          <stop offset="100%" stop-color="${palette.glowColor}"/>
-        </radialGradient>
-      </defs>
-      <!-- Yumuşak gölge -->
-      <ellipse cx="74" cy="126" rx="34" ry="8" fill="#3B2D4A" opacity="0.08"/>
-      <!-- Lumi gövde -->
-      <path d="M74 30 C102 30 118 52 118 78 C118 103 101 116 74 116 C47 116 30 103 30 78 C30 52 46 30 74 30 Z"
-            fill="url(#lumiGrad)" stroke="#3B2D4A" stroke-width="2.4" stroke-opacity="0.16"/>
-      <!-- Kulak / tepe kıvrımları -->
-      <circle cx="46" cy="40" r="10" fill="${palette.bodyFill}"/>
-      <circle cx="102" cy="40" r="10" fill="${palette.bodyFill}"/>
-      <!-- Yanaklar -->
-      <ellipse cx="47" cy="80" rx="7.5" ry="4.5" fill="${palette.cheekFill}" opacity="0.85"/>
-      <ellipse cx="101" cy="80" rx="7.5" ry="4.5" fill="${palette.cheekFill}" opacity="0.85"/>
-      ${eyesAndMouth}
-      ${extras}
-    </svg>
+    <div class="panda-portrait-wrap" data-mood="${safeMood}">
+      <div class="panda-aura"></div>
+      <img
+        src="/static/img/lumi-panda.jpg"
+        alt="Kızıl Panda Maskot Lumi (${meta.label})"
+        class="panda-photo"
+        draggable="false"
+      />
+      <div class="panda-mood-badge" aria-hidden="true">${meta.badge}</div>
+      <div class="panda-overlays" aria-hidden="true">${meta.overlayHtml}</div>
+    </div>
   `;
 }
 
@@ -119,6 +119,28 @@ class LumiMascot {
     this.moodTagEl = moodTagEl;
     this.currentMood = "calm";
     this._bubbleTimer = null;
+    this.petState = this._loadLocalPet();
+  }
+
+  _loadLocalPet() {
+    try {
+      const raw = localStorage.getItem(PET_STORAGE_KEY);
+      if (raw) {
+        return { ...DEFAULT_PET_STATE, ...JSON.parse(raw) };
+      }
+    } catch (_) {
+      // ignore
+    }
+    return { ...DEFAULT_PET_STATE };
+  }
+
+  _saveLocalPet(pet) {
+    this.petState = { ...pet };
+    try {
+      localStorage.setItem(PET_STORAGE_KEY, JSON.stringify(this.petState));
+    } catch (_) {
+      // ignore
+    }
   }
 
   setMood(mood, message) {
@@ -127,11 +149,12 @@ class LumiMascot {
 
     if (this.stageEl) {
       this.stageEl.dataset.mood = safeMood;
-      this.stageEl.innerHTML = buildMascotSvg(safeMood);
+      this.stageEl.innerHTML = buildMascotPortrait(safeMood);
     }
 
     if (this.moodTagEl) {
-      this.moodTagEl.textContent = MOOD_META[safeMood].label;
+      const meta = MOOD_META[safeMood];
+      this.moodTagEl.textContent = `${meta.badge} ${meta.label}`;
     }
 
     if (typeof message === "string" && message.trim().length > 0) {
@@ -150,8 +173,230 @@ class LumiMascot {
     this._bubbleTimer = setTimeout(() => {
       this.bubbleEl.textContent = message;
       this.bubbleEl.classList.remove("is-updating");
-    }, 160);
+    }, 150);
+  }
+
+  renderPetUI(pet) {
+    if (!pet) return;
+    this._saveLocalPet(pet);
+
+    const levelEl = document.getElementById("petLevelBadge");
+    const xpBarEl = document.getElementById("petXpBar");
+    const xpTextEl = document.getElementById("petXpText");
+    const hungerValEl = document.getElementById("petHungerVal");
+    const hungerBarEl = document.getElementById("petHungerBar");
+    const happyValEl = document.getElementById("petHappinessVal");
+    const happyBarEl = document.getElementById("petHappinessBar");
+
+    const bambooEl = document.getElementById("foodCountBamboo");
+    const appleEl = document.getElementById("foodCountApple");
+    const berryEl = document.getElementById("foodCountBerry");
+
+    const xpToNext = pet.xp_to_next || pet.level * 100 || 100;
+    const xpPct = Math.min(100, Math.round(((pet.xp || 0) / xpToNext) * 100));
+
+    if (levelEl) levelEl.textContent = `🌟 Seviye ${pet.level}`;
+    if (xpBarEl) xpBarEl.style.width = `${xpPct}%`;
+    if (xpTextEl) xpTextEl.textContent = `${pet.xp} / ${xpToNext} XP`;
+
+    if (hungerValEl) hungerValEl.textContent = `${pet.hunger}%`;
+    if (hungerBarEl) {
+      hungerBarEl.style.width = `${pet.hunger}%`;
+      hungerBarEl.classList.toggle("is-low", pet.hunger < 35);
+    }
+    if (happyValEl) happyValEl.textContent = `${pet.happiness}%`;
+    if (happyBarEl) {
+      happyBarEl.style.width = `${pet.happiness}%`;
+      happyBarEl.classList.toggle("is-low", pet.happiness < 35);
+    }
+
+    if (bambooEl) bambooEl.textContent = String(pet.bamboo_count || 0);
+    if (appleEl) appleEl.textContent = String(pet.apple_count || 0);
+    if (berryEl) berryEl.textContent = String(pet.berry_count || 0);
+
+    document.querySelectorAll(".food-btn").forEach((btn) => {
+      const fType = btn.dataset.food;
+      const cfg = LOCAL_FOOD_CFG[fType];
+      if (!cfg) return;
+      const count = Number(pet[cfg.key] || 0);
+      btn.disabled = count <= 0;
+    });
+  }
+
+  async syncPetFromServer() {
+    try {
+      const res = await fetch("/api/mascot/state");
+      if (!res.ok) throw new Error("offline");
+      const pet = await res.json();
+      this.renderPetUI(pet);
+      if (pet.mood === "sad" || pet.mood === "angry") {
+        this.setMood(
+          pet.mood,
+          pet.mood === "angry"
+            ? "Kızıl Pandan birazcık küstü! Onu sev ya da bir bambu ile besle 😤🎋"
+            : "Karnım biraz acıktı, bir odak bloğu tamamlayıp beni besler misin? 🥺"
+        );
+      }
+    } catch (_) {
+      this.renderPetUI(this.petState);
+    }
+  }
+
+  async feed(foodType) {
+    const cfg = LOCAL_FOOD_CFG[foodType];
+    if (!cfg) return;
+
+    try {
+      const res = await fetch("/api/mascot/feed", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ food_type: foodType }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        if (res.status === 400 && err.detail) {
+          this.setMood("sad", err.detail);
+          return;
+        }
+        throw new Error("offline");
+      }
+      const data = await res.json();
+      this.setMood("eating", data.mascot_message);
+      this.renderPetUI(data.pet);
+      setTimeout(() => {
+        this.setMood(data.mascot_mood);
+      }, 1300);
+    } catch (_) {
+      // Çevrimdışı yedek besleme
+      const pet = { ...this.petState };
+      if ((pet[cfg.key] || 0) <= 0) {
+        this.setMood("sad", `Envanterde ${cfg.label} kalmadı! Odak oturumu tamamlayarak kazanabilirsin.`);
+        return;
+      }
+      pet[cfg.key] -= 1;
+      pet.hunger = Math.min(100, pet.hunger + cfg.hunger);
+      pet.happiness = Math.min(100, pet.happiness + cfg.happiness);
+      pet.xp += cfg.xp;
+      pet.total_feeds += 1;
+      let leveledUp = false;
+      while (pet.xp >= pet.level * 100) {
+        pet.xp -= pet.level * 100;
+        pet.level += 1;
+        leveledUp = true;
+      }
+      pet.xp_to_next = pet.level * 100;
+      pet.mood = leveledUp ? "celebrate" : "happy";
+
+      this.renderPetUI(pet);
+      const msg = leveledUp ? `Seviye ${pet.level} oldu! 🎉 ${cfg.reaction}` : cfg.reaction;
+      this.setMood("eating", msg);
+      setTimeout(() => {
+        this.setMood(pet.mood);
+      }, 1300);
+    }
+  }
+
+  async triggerMoodEvent(eventType) {
+    try {
+      const res = await fetch("/api/mascot/mood-event", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ event_type: eventType }),
+      });
+      if (!res.ok) throw new Error("offline");
+      const data = await res.json();
+      this.renderPetUI(data.pet);
+      this.setMood(data.mascot_mood, data.mascot_message);
+    } catch (_) {
+      const pet = { ...this.petState };
+      if (eventType === "pet") {
+        pet.happiness = Math.min(100, pet.happiness + 4);
+        pet.mood = pet.happiness >= 60 ? "happy" : "calm";
+        this.renderPetUI(pet);
+        this.setMood(pet.mood, "Lumi başını okşamanı çok sevdi! Mırıl mırıl keyfi yerine geldi 🐾💜");
+      } else {
+        pet.happiness = Math.max(0, pet.happiness - 12);
+        pet.mood = "angry";
+        this.renderPetUI(pet);
+        this.setMood("angry", "Hey! Odak oturumunu yarıda bıraktın, Kızıl Pandan birazcık küstü 😤🎋");
+      }
+    }
+  }
+
+  awardLocalSessionRewards(actualFocusMin, eyeRestCount) {
+    const pet = { ...this.petState };
+    const bamboo = actualFocusMin >= 5 ? (actualFocusMin >= 45 ? 2 : 1) : 0;
+    const apple = actualFocusMin >= 25 ? 1 : 0;
+    const berry = actualFocusMin >= 45 ? 1 : 0;
+    const xpGained = Math.max(5, actualFocusMin) + eyeRestCount * 5;
+
+    pet.bamboo_count += bamboo;
+    pet.apple_count += apple;
+    pet.berry_count += berry;
+    pet.xp += xpGained;
+    pet.hunger = Math.max(0, pet.hunger - 5);
+    pet.happiness = Math.min(100, pet.happiness + 10);
+    while (pet.xp >= pet.level * 100) {
+      pet.xp -= pet.level * 100;
+      pet.level += 1;
+    }
+    pet.xp_to_next = pet.level * 100;
+    pet.mood = "happy";
+    this.renderPetUI(pet);
+    return { xpGained, bamboo, apple, berry };
   }
 }
+
+document.addEventListener("DOMContentLoaded", () => {
+  const foodButtons = document.querySelectorAll(".food-btn");
+  const patBtn = document.getElementById("petActionBtn");
+  const stageEl = document.getElementById("mascotStage");
+  const previewButtons = document.querySelectorAll(".mood-pill-btn");
+
+  foodButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (window.lumiApp && window.lumiApp.mascot) {
+        window.lumiApp.mascot.feed(btn.dataset.food);
+      }
+    });
+  });
+
+  if (patBtn) {
+    patBtn.addEventListener("click", () => {
+      if (window.lumiApp && window.lumiApp.mascot) {
+        window.lumiApp.mascot.triggerMoodEvent("pet");
+      }
+    });
+  }
+
+  if (stageEl) {
+    stageEl.addEventListener("click", () => {
+      if (window.lumiApp && window.lumiApp.mascot) {
+        window.lumiApp.mascot.triggerMoodEvent("pet");
+      }
+    });
+  }
+
+  previewButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mood = btn.dataset.previewMood;
+      const mascot = window.lumiApp && window.lumiApp.mascot;
+      if (!mascot) return;
+      const msgMap = {
+        happy: "Çok mutluyum! Birlikte harika bir odak ritmi yakaladık 😊✨",
+        sad: "Birazcık üzgünüm ve karnım acıktı... Bana bir bambu verir misin? 🥺🎋",
+        angry: "Hımm! Odak bloğunu yarıda bırakınca birazcık kızgın olabiliyorum 😤💢",
+      };
+      mascot.setMood(mood, msgMap[mood] || "");
+    });
+  });
+
+  // İlk senkronizasyon (checkin.js lumiApp'i kurduktan hemen sonra)
+  setTimeout(() => {
+    if (window.lumiApp && window.lumiApp.mascot) {
+      window.lumiApp.mascot.syncPetFromServer();
+    }
+  }, 60);
+});
 
 window.LumiMascot = LumiMascot;

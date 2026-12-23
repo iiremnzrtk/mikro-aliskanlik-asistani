@@ -1,10 +1,20 @@
 """Lumi maskot karar motoru: ritim önerisi, Yumuşak Mod, rozetler ve haftalık içgörü."""
 
+from datetime import datetime
 from typing import Any, Optional
 
 from pymysql.cursors import DictCursor
 
-from app.schemas import BadgeOut, ReturnDifficulty, RhythmRecommendation
+from app.schemas import (
+    BadgeOut,
+    FoodType,
+    MascotMood,
+    MascotPetStateOut,
+    MoodEventType,
+    ReturnDifficulty,
+    RhythmRecommendation,
+    SessionRewardOut,
+)
 
 SOFT_MODE_TASKS: list[str] = [
     "Sadece 10 dakikalık eski not/kart gözden geçirme",
@@ -209,3 +219,192 @@ def evaluate_and_award_badges(cur: DictCursor) -> list[BadgeOut]:
                 )
 
     return newly_earned
+
+
+FOOD_CONFIG: dict[FoodType, dict[str, Any]] = {
+    "bamboo": {
+        "col": "bamboo_count",
+        "label": "Taze Bambu Yaprağı",
+        "hunger": 20,
+        "happiness": 12,
+        "xp": 15,
+        "reaction": "Kıtır kıtır taze bambu! Kızıl Pandan Lumi çok mutlu oldu 🎋✨",
+    },
+    "apple": {
+        "col": "apple_count",
+        "label": "Tatlı Kırmızı Elma",
+        "hunger": 30,
+        "happiness": 20,
+        "xp": 25,
+        "reaction": "Mis gibi elma! Lumi yanaklarını şişirip keyifle çiğniyor 🍎💛",
+    },
+    "berry": {
+        "col": "berry_count",
+        "label": "Altın Çilek",
+        "hunger": 45,
+        "happiness": 30,
+        "xp": 45,
+        "reaction": "Vay canına, Altın Çilek! Lumi sevinçten zıplıyor 🍓🌟",
+    },
+}
+
+
+def compute_xp_to_next(level: int) -> int:
+    return max(100, level * 100)
+
+
+def derive_pet_mood(hunger: int, happiness: int) -> MascotMood:
+    if hunger <= 15 or happiness <= 20:
+        return "angry"
+    if hunger < 40 or happiness < 45:
+        return "sad"
+    if hunger >= 70 and happiness >= 75:
+        return "happy"
+    return "calm"
+
+
+def _row_to_pet_out(row: dict[str, Any], mood_override: Optional[MascotMood] = None) -> MascotPetStateOut:
+    level = int(row.get("level") or 1)
+    hunger = max(0, min(100, int(row.get("hunger") or 0)))
+    happiness = max(0, min(100, int(row.get("happiness") or 0)))
+    mood: MascotMood = mood_override or row.get("mood") or derive_pet_mood(hunger, happiness)
+    return MascotPetStateOut(
+        pet_name=row.get("pet_name") or "Lumi",
+        level=level,
+        xp=int(row.get("xp") or 0),
+        xp_to_next=compute_xp_to_next(level),
+        hunger=hunger,
+        happiness=happiness,
+        mood=mood,
+        bamboo_count=int(row.get("bamboo_count") or 0),
+        apple_count=int(row.get("apple_count") or 0),
+        berry_count=int(row.get("berry_count") or 0),
+        total_feeds=int(row.get("total_feeds") or 0),
+    )
+
+
+def ensure_pet_state(cur: DictCursor) -> dict[str, Any]:
+    cur.execute("SELECT * FROM mascot_pet_state WHERE id = 1")
+    row = cur.fetchone()
+    if row:
+        return row
+    cur.execute(
+        "INSERT IGNORE INTO mascot_pet_state "
+        "(id, pet_name, level, xp, hunger, happiness, mood, bamboo_count, apple_count, berry_count, total_feeds) "
+        "VALUES (1, %s, 1, 20, 65, 75, %s, 2, 1, 0, 0)",
+        ("Lumi", "calm"),
+    )
+    cur.execute("SELECT * FROM mascot_pet_state WHERE id = 1")
+    return cur.fetchone() or {
+        "id": 1,
+        "pet_name": "Lumi",
+        "level": 1,
+        "xp": 20,
+        "hunger": 65,
+        "happiness": 75,
+        "mood": "calm",
+        "bamboo_count": 2,
+        "apple_count": 1,
+        "berry_count": 0,
+        "total_feeds": 0,
+    }
+
+
+def _apply_xp_and_level(level: int, xp: int, gained_xp: int) -> tuple[int, int, bool]:
+    new_xp = xp + gained_xp
+    new_level = level
+    leveled_up = False
+    while new_xp >= compute_xp_to_next(new_level):
+        new_xp -= compute_xp_to_next(new_level)
+        new_level += 1
+        leveled_up = True
+    return new_level, new_xp, leveled_up
+
+
+def award_session_rewards(
+    cur: DictCursor, actual_focus_min: int, eye_rest_count: int
+) -> tuple[SessionRewardOut, MascotPetStateOut]:
+    row = ensure_pet_state(cur)
+    bamboo = 1 if actual_focus_min >= 5 else 0
+    apple = 1 if actual_focus_min >= 25 else 0
+    berry = 1 if actual_focus_min >= 45 else 0
+    if actual_focus_min >= 45:
+        bamboo += 1
+
+    xp_gained = max(5, actual_focus_min) + (eye_rest_count * 5)
+    new_level, new_xp, _ = _apply_xp_and_level(int(row["level"]), int(row["xp"]), xp_gained)
+    new_hunger = max(0, int(row["hunger"]) - 5)
+    new_happiness = min(100, int(row["happiness"]) + 10)
+    new_mood = derive_pet_mood(new_hunger, new_happiness)
+
+    cur.execute(
+        "UPDATE mascot_pet_state SET "
+        "level = %s, xp = %s, hunger = %s, happiness = %s, mood = %s, "
+        "bamboo_count = bamboo_count + %s, apple_count = apple_count + %s, berry_count = berry_count + %s "
+        "WHERE id = 1",
+        (new_level, new_xp, new_hunger, new_happiness, new_mood, bamboo, apple, berry),
+    )
+    updated = ensure_pet_state(cur)
+    return (
+        SessionRewardOut(
+            xp_gained=xp_gained,
+            bamboo_gained=bamboo,
+            apple_gained=apple,
+            berry_gained=berry,
+        ),
+        _row_to_pet_out(updated),
+    )
+
+
+def feed_pet(cur: DictCursor, food_type: FoodType) -> tuple[MascotPetStateOut, MascotMood, str, bool]:
+    row = ensure_pet_state(cur)
+    cfg = FOOD_CONFIG[food_type]
+    col = cfg["col"]
+    if int(row.get(col) or 0) <= 0:
+        raise ValueError(f"Envanterde {cfg['label']} kalmadı! Yeni bir odak oturumu tamamlayarak kazanabilirsin.")
+
+    new_hunger = min(100, int(row["hunger"]) + cfg["hunger"])
+    new_happiness = min(100, int(row["happiness"]) + cfg["happiness"])
+    new_level, new_xp, leveled_up = _apply_xp_and_level(
+        int(row["level"]), int(row["xp"]), cfg["xp"]
+    )
+    new_mood: MascotMood = "celebrate" if leveled_up else "happy"
+
+    cur.execute(
+        f"UPDATE mascot_pet_state SET "
+        f"level = %s, xp = %s, hunger = %s, happiness = %s, mood = %s, "
+        f"{col} = {col} - 1, total_feeds = total_feeds + 1, last_fed_at = %s "
+        f"WHERE id = 1",
+        (new_level, new_xp, new_hunger, new_happiness, new_mood, datetime.now()),
+    )
+    updated = ensure_pet_state(cur)
+    msg = (
+        f"Seviye {new_level} oldu! 🎉 {cfg['reaction']}"
+        if leveled_up
+        else cfg["reaction"]
+    )
+    return _row_to_pet_out(updated, mood_override=new_mood), new_mood, msg, leveled_up
+
+
+def apply_mood_event(
+    cur: DictCursor, event_type: MoodEventType
+) -> tuple[MascotPetStateOut, MascotMood, str]:
+    row = ensure_pet_state(cur)
+    hunger = int(row["hunger"])
+    happiness = int(row["happiness"])
+
+    if event_type == "pet":
+        happiness = min(100, happiness + 4)
+        mood: MascotMood = "happy" if happiness >= 60 else "calm"
+        msg = "Lumi başını okşamanı çok sevdi! Mırıl mırıl keyfi yerine geldi 🐾💜"
+    else:
+        happiness = max(0, happiness - 12)
+        mood = "angry"
+        msg = "Hey! Odak oturumunu yarıda bıraktın, Kızıl Pandan birazcık küstü 😤🎋"
+
+    cur.execute(
+        "UPDATE mascot_pet_state SET happiness = %s, mood = %s WHERE id = 1",
+        (happiness, mood),
+    )
+    updated = ensure_pet_state(cur)
+    return _row_to_pet_out(updated, mood_override=mood), mood, msg

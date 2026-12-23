@@ -6,11 +6,11 @@
 ---
 
 ## ✅ Faz 3 To-Do Listesi
-- [ ] `git checkout -b feat/faz-3-pastel-ui-maskot` komutunu çalıştır.
-- [ ] `static/css/tokens.css` içine soft pastel palet değişkenlerini ve yumuşak kart gölgelerini yaz.
-- [ ] `static/js/mascot.js` içinde maskotun 4 farklı SVG ruh halini (`calm`, `focused`, `gentle`, `celebrate`) ve konuşma balonu geçişlerini kodla.
-- [ ] Oturum başlangıcında maskotun kullanıcıyı karşılayıp enerji (`1-5`) ve odak (`1-5`) puanını tek tıkla aldığı **Başlangıç Check-in Kartı**nı oluştur.
-- [ ] `git add . && git commit -m "feat(faz-3): soft pastel tasarim sistemi ve aktif maskot rehberi"` ile fazı kapat.
+- [x] `git checkout -b feat/faz-3-pastel-ui-maskot` komutunu çalıştır.
+- [x] `static/css/tokens.css` içine soft pastel palet değişkenlerini ve yumuşak kart gölgelerini yaz.
+- [x] `static/js/mascot.js` içinde maskotun 4 farklı SVG ruh halini (`calm`, `focused`, `gentle`, `celebrate`) ve konuşma balonu geçişlerini kodla.
+- [x] Oturum başlangıcında maskotun kullanıcıyı karşılayıp enerji (`1-5`) ve odak (`1-5`) puanını tek tıkla aldığı **Başlangıç Check-in Kartı**nı oluştur.
+- [x] `git add . && git commit -m "feat(faz-3): soft pastel tasarim sistemi ve aktif maskot rehberi"` ile fazı kapat.
 
 ---
 

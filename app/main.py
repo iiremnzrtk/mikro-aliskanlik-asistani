@@ -1,19 +1,27 @@
 """LumiFlow FastAPI uygulaması ve REST API uç noktaları."""
 
 from datetime import date, datetime
+import csv
+import io
 import os
 from pathlib import Path
+from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 import pymysql
 
 from app.database import get_db
 from app.mascot_engine import (
+    _row_to_pet_out,
+    apply_mood_event,
+    award_session_rewards,
+    ensure_pet_state,
     evaluate_and_award_badges,
+    feed_pet,
     generate_weekly_insight,
     get_break_feedback_message,
     recommend_rhythm,
@@ -21,13 +29,19 @@ from app.mascot_engine import (
 from app.schemas import (
     BadgeOut,
     CheckinCreate,
+    CheckinMicroTaskUpdate,
     CheckinResponse,
+    FeedMascotRequest,
+    FeedMascotResponse,
+    MascotPetStateOut,
     MicroBreakCreate,
     MicroBreakResponse,
+    MoodEventRequest,
     SessionCompleteCreate,
     SessionCompleteResponse,
     SessionStartCreate,
     SessionStartResponse,
+    TodaySummaryResponse,
     WeeklyTrendRow,
     WeeklyTrendsResponse,
 )
@@ -52,7 +66,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
     allow_credentials=True,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["Content-Type"],
 )
 
@@ -128,6 +142,91 @@ def create_checkin(payload: CheckinCreate) -> CheckinResponse:
     )
 
 
+@app.patch("/api/checkin/{checkin_id}/micro-task")
+def update_checkin_micro_task(
+    checkin_id: int, payload: CheckinMicroTaskUpdate
+) -> dict[str, object]:
+    """Check-in sonrası seçilen Yumuşak Mod mikro görevini veritabanına kaydeder."""
+    try:
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id FROM daily_checkins WHERE id = %s",
+                    (checkin_id,),
+                )
+                if not cur.fetchone():
+                    raise HTTPException(
+                        status_code=404, detail="Check-in kaydı bulunamadı."
+                    )
+
+                cur.execute(
+                    "UPDATE daily_checkins SET selected_micro_task = %s WHERE id = %s",
+                    (payload.selected_micro_task, checkin_id),
+                )
+    except HTTPException:
+        raise
+    except pymysql.MySQLError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="Mikro görev güncellenirken bir veritabanı hatası oluştu.",
+        ) from exc
+
+    return {
+        "id": checkin_id,
+        "selected_micro_task": payload.selected_micro_task,
+    }
+
+
+@app.get("/api/today", response_model=TodaySummaryResponse)
+def get_today_summary() -> TodaySummaryResponse:
+    """Bugünün odak dakikası, oturum, 20-20-20 ve mola özetini döner."""
+    today = date.today()
+    try:
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT COUNT(*) AS completed_sessions, "
+                    "COALESCE(SUM(actual_focus_min), 0) AS total_focus_min, "
+                    "COALESCE(SUM(eye_rest_2020_count), 0) AS total_eye_rests "
+                    "FROM sessions "
+                    "WHERE session_date = %s AND completed = TRUE",
+                    (today,),
+                )
+                s_row = cur.fetchone() or {}
+
+                cur.execute(
+                    "SELECT COUNT(*) AS total_breaks "
+                    "FROM micro_breaks WHERE break_date = %s",
+                    (today,),
+                )
+                b_row = cur.fetchone() or {}
+
+                cur.execute(
+                    "SELECT energy_level, focus_score, soft_mode_active "
+                    "FROM daily_checkins "
+                    "WHERE checkin_date = %s "
+                    "ORDER BY id DESC LIMIT 1",
+                    (today,),
+                )
+                c_row = cur.fetchone()
+    except pymysql.MySQLError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="Günlük özet alınırken bir veritabanı hatası oluştu.",
+        ) from exc
+
+    return TodaySummaryResponse(
+        summary_date=today,
+        total_focus_min=int(s_row.get("total_focus_min") or 0),
+        completed_sessions=int(s_row.get("completed_sessions") or 0),
+        total_eye_rests=int(s_row.get("total_eye_rests") or 0),
+        total_breaks=int(b_row.get("total_breaks") or 0),
+        latest_energy=int(c_row["energy_level"]) if c_row else None,
+        latest_focus=int(c_row["focus_score"]) if c_row else None,
+        soft_mode_active=bool(c_row["soft_mode_active"]) if c_row else False,
+    )
+
+
 @app.post("/api/sessions/start", response_model=SessionStartResponse)
 def start_session(payload: SessionStartCreate) -> SessionStartResponse:
     """Yeni bir odak oturumu başlatır."""
@@ -198,6 +297,9 @@ def complete_session(
                     ),
                 )
                 newly_earned = evaluate_and_award_badges(cur)
+                reward, pet_state = award_session_rewards(
+                    cur, payload.actual_focus_min, payload.eye_rest_2020_count
+                )
     except HTTPException:
         raise
     except pymysql.MySQLError as exc:
@@ -210,10 +312,10 @@ def complete_session(
         mascot_mood = "celebrate"
         mascot_message = newly_earned[0].mascot_celebration
     else:
-        mascot_mood = "calm"
+        mascot_mood = "happy"
         mascot_message = (
             f"{payload.actual_focus_min} dakikalık odak bloğunu tamamladın! "
-            "Şimdi kısa bir mola verip zihnini dinlendirebilirsin 🌸"
+            f"+{reward.xp_gained} XP ve Kızıl Pandan için ödül yiyecekler kazandın 🎋✨"
         )
 
     return SessionCompleteResponse(
@@ -225,6 +327,8 @@ def complete_session(
         newly_earned_badges=newly_earned,
         mascot_mood=mascot_mood,
         mascot_message=mascot_message,
+        reward=reward,
+        pet=pet_state,
     )
 
 
@@ -373,3 +477,148 @@ def get_badges() -> list[BadgeOut]:
         ) from exc
 
     return [BadgeOut(**r) for r in rows]
+
+
+@app.get("/api/mascot/state", response_model=MascotPetStateOut)
+def get_mascot_state() -> MascotPetStateOut:
+    """Kızıl Panda maskotunun güncel seviye, tokluk, mutluluk ve yiyecek durumunu döner."""
+    try:
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                row = ensure_pet_state(cur)
+    except pymysql.MySQLError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="Maskot durumu alınırken veritabanı hatası oluştu.",
+        ) from exc
+    return _row_to_pet_out(row)
+
+
+@app.post("/api/mascot/feed", response_model=FeedMascotResponse)
+def feed_mascot(payload: FeedMascotRequest) -> FeedMascotResponse:
+    """Kızıl Panda maskotunu seçilen yiyecekle besler."""
+    try:
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                pet_state, mood, msg, leveled_up = feed_pet(cur, payload.food_type)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except pymysql.MySQLError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="Maskot beslenirken veritabanı hatası oluştu.",
+        ) from exc
+
+    return FeedMascotResponse(
+        pet=pet_state,
+        mascot_mood=mood,
+        mascot_message=msg,
+        leveled_up=leveled_up,
+    )
+
+
+@app.post("/api/mascot/mood-event", response_model=FeedMascotResponse)
+def trigger_mascot_mood_event(payload: MoodEventRequest) -> FeedMascotResponse:
+    """Okşama veya oturum yarıda bırakma gibi etkileşimlerle maskot ruh halini günceller."""
+    try:
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                pet_state, mood, msg = apply_mood_event(cur, payload.event_type)
+    except pymysql.MySQLError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="Maskot ruh hali güncellenirken veritabanı hatası oluştu.",
+        ) from exc
+
+    return FeedMascotResponse(
+        pet=pet_state,
+        mascot_mood=mood,
+        mascot_message=msg,
+        leveled_up=False,
+    )
+
+
+@app.get("/api/trends/export")
+def export_weekly_trends(
+    format: Literal["csv", "json"] = Query(default="csv"),
+) -> Response:
+    """Son 7 günlük trend verilerini CSV veya JSON olarak dışa aktarır."""
+    try:
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT session_date, day_name, time_slot, total_sessions, "
+                    "total_focus_min, avg_energy, avg_focus, total_eye_rests, best_recovery_break "
+                    "FROM v_weekly_slot_trends "
+                    "ORDER BY session_date DESC, FIELD(time_slot, 'Sabah', 'Öğleden Sonra', 'Akşam', 'Gece')"
+                )
+                raw_rows = cur.fetchall()
+    except pymysql.MySQLError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="Dışa aktarım sırasında bir veritabanı hatası oluştu.",
+        ) from exc
+
+    if format == "json":
+        rows = [
+            WeeklyTrendRow(
+                session_date=r["session_date"],
+                day_name=r["day_name"],
+                time_slot=r["time_slot"],
+                total_sessions=int(r["total_sessions"] or 0),
+                total_focus_min=int(r["total_focus_min"] or 0),
+                avg_energy=float(r["avg_energy"]) if r["avg_energy"] is not None else None,
+                avg_focus=float(r["avg_focus"]) if r["avg_focus"] is not None else None,
+                total_eye_rests=int(r["total_eye_rests"] or 0),
+                best_recovery_break=r["best_recovery_break"],
+            ).model_dump(mode="json")
+            for r in raw_rows
+        ]
+        import json
+
+        return Response(
+            content=json.dumps(rows, ensure_ascii=False, indent=2),
+            media_type="application/json; charset=utf-8",
+            headers={
+                "Content-Disposition": 'attachment; filename="lumiflow-haftalik-trend.json"'
+            },
+        )
+
+    output = io.StringIO()
+    output.write("\ufeff")
+    writer = csv.writer(output)
+    writer.writerow(
+        [
+            "Tarih",
+            "Gün",
+            "Saat Dilimi",
+            "Oturum Sayısı",
+            "Toplam Odak (dk)",
+            "Ortalama Enerji",
+            "Ortalama Odak",
+            "20-20-20 Göz Molası",
+            "En İyi Toparlayan Mola",
+        ]
+    )
+    for r in raw_rows:
+        writer.writerow(
+            [
+                str(r["session_date"]),
+                r["day_name"],
+                r["time_slot"],
+                int(r["total_sessions"] or 0),
+                int(r["total_focus_min"] or 0),
+                r["avg_energy"] if r["avg_energy"] is not None else "",
+                r["avg_focus"] if r["avg_focus"] is not None else "",
+                int(r["total_eye_rests"] or 0),
+                r["best_recovery_break"] or "",
+            ]
+        )
+
+    return Response(
+        content=output.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": 'attachment; filename="lumiflow-haftalik-trend.csv"'
+        },
+    )

@@ -5,15 +5,33 @@
 
 (() => {
   const BADGE_ICONS = {
+    seedling: "🌱",
     seed: "🌱",
     eye: "👀",
     moon: "🌙",
+    ribbon: "🎀",
+    sparkles: "✨",
     flame: "🔥",
     heart: "💜",
   };
 
+  const DAY_NAMES_TR = {
+    Monday: "Pazartesi",
+    Tuesday: "Salı",
+    Wednesday: "Çarşamba",
+    Thursday: "Perşembe",
+    Friday: "Cuma",
+    Saturday: "Cumartesi",
+    Sunday: "Pazar",
+  };
+
   function getBadgeIcon(iconKey) {
     return BADGE_ICONS[iconKey] || "🌟";
+  }
+
+  function localizeDayName(dayName) {
+    if (!dayName) return "";
+    return DAY_NAMES_TR[dayName] || dayName;
   }
 
   function formatShortDate(dateStr) {
@@ -196,7 +214,7 @@
         dateMain.textContent = formatShortDate(row.session_date);
         const daySub = document.createElement("span");
         daySub.className = "trend-day-sub";
-        daySub.textContent = row.day_name || "";
+        daySub.textContent = localizeDayName(row.day_name);
         dateTd.append(dateMain, daySub);
 
         // 2. Saat Dilimi

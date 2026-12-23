@@ -6,11 +6,11 @@
 ---
 
 ## ✅ Faz 1 To-Do Listesi
-- [ ] `git checkout -b feat/faz-1-veritabani-ve-iskelet` komutunu çalıştır.
-- [ ] Aşağıdaki klasör ağacını ve yapılandırma dosyalarını oluştur:
+- [x] `git checkout -b feat/faz-1-veritabani-ve-iskelet` komutunu çalıştır.
+- [x] Aşağıdaki klasör ağacını ve yapılandırma dosyalarını oluştur:
   - `app/__init__.py`, `sql/schema.sql`, `requirements.txt`, `.env.example`, `.gitignore`
-- [ ] `sql/schema.sql` dosyasını phpMyAdmin (XAMPP) üzerinde çalıştırarak tabloları ve `v_weekly_slot_trends` görünümünü doğrula.
-- [ ] `git add . && git commit -m "feat(faz-1): mysql sema, trend view ve proje iskeleti"` ile fazı kapat.
+- [x] `sql/schema.sql` dosyasını phpMyAdmin (XAMPP) üzerinde çalıştırarak tabloları ve `v_weekly_slot_trends` görünümünü doğrula.
+- [x] `git add . && git commit -m "feat(faz-1): mysql sema, trend view ve proje iskeleti"` ile fazı kapat.
 
 ---
 

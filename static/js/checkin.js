@@ -51,7 +51,28 @@ document.addEventListener("DOMContentLoaded", () => {
     energy: null,
     focus: null,
     selectedMicroTask: null,
+    lastCheckinId: null,
   };
+
+  async function loadTodaySummary() {
+    const focusEl = document.getElementById("todayFocusMin");
+    const sessionsEl = document.getElementById("todaySessions");
+    const eyeEl = document.getElementById("todayEyeRests");
+    const breaksEl = document.getElementById("todayBreaks");
+    if (!focusEl) return;
+
+    try {
+      const res = await fetch("/api/today");
+      if (!res.ok) return;
+      const data = await res.json();
+      focusEl.textContent = `${data.total_focus_min || 0} dk`;
+      if (sessionsEl) sessionsEl.textContent = String(data.completed_sessions || 0);
+      if (eyeEl) eyeEl.textContent = String(data.total_eye_rests || 0);
+      if (breaksEl) breaksEl.textContent = String(data.total_breaks || 0);
+    } catch (_) {
+      // Çevrimdışı durumda sessizce geç
+    }
+  }
 
   window.lumiApp = {
     mascot,
@@ -162,7 +183,7 @@ document.addEventListener("DOMContentLoaded", () => {
         chip.type = "button";
         chip.className = "micro-task-chip";
         chip.textContent = taskText;
-        chip.addEventListener("click", () => {
+        chip.addEventListener("click", async () => {
           state.selectedMicroTask = taskText;
           microTaskList.querySelectorAll(".micro-task-chip").forEach((el) => {
             el.classList.toggle("is-chosen", el === chip);
@@ -171,6 +192,17 @@ document.addEventListener("DOMContentLoaded", () => {
           window.dispatchEvent(
             new CustomEvent("lumi:micro-task-selected", { detail: { task: taskText } })
           );
+          if (state.lastCheckinId) {
+            try {
+              await fetch(`/api/checkin/${state.lastCheckinId}/micro-task`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ selected_micro_task: taskText }),
+              });
+            } catch (_) {
+              // Ağ hatasında yerel seçim korunur
+            }
+          }
         });
         microTaskList.appendChild(chip);
       });
@@ -208,6 +240,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       const data = await response.json();
+      state.lastCheckinId = data.id;
       const rec = data.recommendation;
       mascot.setMood(rec.mascot_mood, rec.mascot_message);
       renderRecommendation(rec);
@@ -227,8 +260,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  window.addEventListener("lumi:data-updated", loadTodaySummary);
+
   // İlk açılış
   syncSlotUI();
   mascot.setMood("calm", getGreetingForSlot(state.timeSlot));
   updateSubmitState();
+  loadTodaySummary();
 });

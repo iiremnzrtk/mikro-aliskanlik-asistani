@@ -8,7 +8,11 @@ from pydantic import BaseModel, Field
 TimeSlot = Literal["Sabah", "Öğleden Sonra", "Akşam", "Gece"]
 BreakType = Literal["Nefes", "Esneme", "Göz Dinlendirme"]
 ReturnDifficulty = Literal["Kolay", "Orta", "Zor"]
-MascotMood = Literal["gentle", "focused", "calm", "celebrate"]
+MascotMood = Literal[
+    "gentle", "focused", "calm", "celebrate", "happy", "sad", "angry", "eating"
+]
+FoodType = Literal["bamboo", "apple", "berry"]
+MoodEventType = Literal["pet", "session_aborted"]
 
 
 class CheckinCreate(BaseModel):
@@ -38,6 +42,21 @@ class CheckinResponse(BaseModel):
     soft_mode_active: bool
     selected_micro_task: Optional[str] = None
     recommendation: RhythmRecommendation
+
+
+class CheckinMicroTaskUpdate(BaseModel):
+    selected_micro_task: str = Field(..., min_length=1, max_length=180)
+
+
+class TodaySummaryResponse(BaseModel):
+    summary_date: date
+    total_focus_min: int
+    completed_sessions: int
+    total_eye_rests: int
+    total_breaks: int
+    latest_energy: Optional[int] = None
+    latest_focus: Optional[int] = None
+    soft_mode_active: bool = False
 
 
 class SessionStartCreate(BaseModel):
@@ -72,6 +91,42 @@ class BadgeOut(BaseModel):
     earned_at: Optional[datetime] = None
 
 
+class SessionRewardOut(BaseModel):
+    xp_gained: int = 0
+    bamboo_gained: int = 0
+    apple_gained: int = 0
+    berry_gained: int = 0
+
+
+class MascotPetStateOut(BaseModel):
+    pet_name: str = "Lumi"
+    level: int
+    xp: int
+    xp_to_next: int
+    hunger: int
+    happiness: int
+    mood: MascotMood
+    bamboo_count: int
+    apple_count: int
+    berry_count: int
+    total_feeds: int
+
+
+class FeedMascotRequest(BaseModel):
+    food_type: FoodType
+
+
+class FeedMascotResponse(BaseModel):
+    pet: MascotPetStateOut
+    mascot_mood: MascotMood
+    mascot_message: str
+    leveled_up: bool = False
+
+
+class MoodEventRequest(BaseModel):
+    event_type: MoodEventType
+
+
 class SessionCompleteResponse(BaseModel):
     id: int
     completed: bool
@@ -81,6 +136,8 @@ class SessionCompleteResponse(BaseModel):
     newly_earned_badges: list[BadgeOut] = Field(default_factory=list)
     mascot_mood: MascotMood
     mascot_message: str
+    reward: Optional[SessionRewardOut] = None
+    pet: Optional[MascotPetStateOut] = None
 
 
 class MicroBreakCreate(BaseModel):

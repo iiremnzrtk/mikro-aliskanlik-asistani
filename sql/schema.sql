@@ -88,6 +88,28 @@ LEFT JOIN daily_checkins c
 WHERE s.session_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
 GROUP BY s.session_date, s.time_slot;
 
+-- 6. Kızıl Panda Maskot Durumu & Besleme Sistemi (Faz 9)
+CREATE TABLE IF NOT EXISTS mascot_pet_state (
+  id TINYINT PRIMARY KEY,
+  pet_name VARCHAR(40) NOT NULL DEFAULT 'Lumi',
+  level SMALLINT NOT NULL DEFAULT 1,
+  xp INT NOT NULL DEFAULT 0,
+  hunger TINYINT NOT NULL DEFAULT 65 CHECK (hunger BETWEEN 0 AND 100),
+  happiness TINYINT NOT NULL DEFAULT 75 CHECK (happiness BETWEEN 0 AND 100),
+  mood VARCHAR(20) NOT NULL DEFAULT 'calm',
+  bamboo_count INT NOT NULL DEFAULT 2,
+  apple_count INT NOT NULL DEFAULT 1,
+  berry_count INT NOT NULL DEFAULT 0,
+  total_feeds INT NOT NULL DEFAULT 0,
+  last_fed_at DATETIME NULL,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+INSERT IGNORE INTO mascot_pet_state
+  (id, pet_name, level, xp, hunger, happiness, mood, bamboo_count, apple_count, berry_count, total_feeds)
+VALUES
+  (1, 'Lumi', 1, 20, 65, 75, 'calm', 2, 1, 0, 0);
+
 -- Başlangıç Rozetleri Seed Verisi
 INSERT IGNORE INTO badges (code, title, description, mascot_celebration, icon_key) VALUES
 ('FIRST_FOCUS', 'İlk Odak Bloğu', 'İlk zihinsel odak oturumunu başarıyla tamamladın!', 'Harika bir başlangıç! İlk odak tohumunu birlikte ektik 🌱✨', 'seedling'),

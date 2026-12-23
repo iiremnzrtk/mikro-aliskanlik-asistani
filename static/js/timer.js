@@ -8,6 +8,34 @@
   const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
   const EYE_REST_INTERVAL_SEC = 20 * 60; // 20 dakika
   const EYE_REST_DURATION_SEC = 20; // 20 saniye
+  const DEFAULT_DOC_TITLE = "LumiFlow — Mikro-Alışkanlık & Enerji Denge Asistanı";
+  const SOUND_STORAGE_KEY = "lumiflow_sound_muted";
+
+  function playGentleChime(isMuted) {
+    if (isMuted) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    try {
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      const notes = [523.25, 659.25]; // C5 -> E5 yumuşak pastel zil
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.14 + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.55);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.14);
+        osc.stop(now + idx * 0.14 + 0.6);
+      });
+    } catch (_) {
+      // Ses izni yoksa sessizce devam et
+    }
+  }
 
   function formatMMSS(totalSeconds) {
     const safe = Math.max(0, Math.floor(totalSeconds));
@@ -55,6 +83,69 @@
     const eyeRestSkipBtn = document.getElementById("eyeRestSkipBtn");
     const eyeRestCountBadge = document.getElementById("eyeRestCountBadge");
     const eyeRestQuickBtn = document.getElementById("eyeRestQuickBtn");
+    const soundToggleBtn = document.getElementById("soundToggleBtn");
+    const ambientToggleBtn = document.getElementById("ambientToggleBtn");
+    const sessionGoalInput = document.getElementById("sessionGoalInput");
+
+    let ambientCtx = null;
+    let ambientSource = null;
+    let ambientActive = false;
+
+    function toggleAmbientSound() {
+      if (ambientActive) {
+        if (ambientSource) {
+          try { ambientSource.stop(); } catch (_) {}
+          ambientSource = null;
+        }
+        if (ambientCtx) {
+          try { ambientCtx.close(); } catch (_) {}
+          ambientCtx = null;
+        }
+        ambientActive = false;
+        if (ambientToggleBtn) {
+          ambientToggleBtn.textContent = "🎧 Ortam Sesi";
+          ambientToggleBtn.setAttribute("aria-pressed", "false");
+          ambientToggleBtn.classList.remove("is-active-ambient");
+        }
+        return;
+      }
+
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      try {
+        ambientCtx = new AudioCtx();
+        const bufferSize = ambientCtx.sampleRate * 2;
+        const buffer = ambientCtx.createBuffer(1, bufferSize, ambientCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let lastOut = 0.0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          data[i] = (lastOut + 0.02 * white) / 1.02;
+          lastOut = data[i];
+          data[i] *= 0.18;
+        }
+        ambientSource = ambientCtx.createBufferSource();
+        ambientSource.buffer = buffer;
+        ambientSource.loop = true;
+
+        const filter = ambientCtx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 420;
+
+        ambientSource.connect(filter);
+        filter.connect(ambientCtx.destination);
+        ambientSource.start(0);
+
+        ambientActive = true;
+        if (ambientToggleBtn) {
+          ambientToggleBtn.textContent = "🎧 Ortam Sesi Açık";
+          ambientToggleBtn.setAttribute("aria-pressed", "true");
+          ambientToggleBtn.classList.add("is-active-ambient");
+        }
+      } catch (_) {
+        ambientActive = false;
+      }
+    }
 
     // Mikro Mola & Geri Dönüş DOM elemanları
     const microBreakCards = document.querySelectorAll(".microbreak-item");
@@ -86,14 +177,25 @@
       eyeRestCount: 0,
       eyeRestActive: false,
       eyeRestRemainingSec: EYE_REST_DURATION_SEC,
+      eyeRestEndAtMs: 0,
       eyeRestWasFocusRunning: false,
+      nextEyeRestAtSec: EYE_REST_INTERVAL_SEC,
+      phaseEndAtMs: 0,
+      lastTickAtMs: 0,
+      soundMuted: localStorage.getItem(SOUND_STORAGE_KEY) === "1",
       mainIntervalId: null,
       eyeRestIntervalId: null,
       // Mikro Mola durumu
-      activeBreak: null, // { breakType, durationSec, remainingSec, title }
+      activeBreak: null, // { breakType, durationSec, remainingSec, endAtMs, title }
       breakIntervalId: null,
       pendingReturnBreak: null, // { breakType, durationSec }
     };
+
+    function syncSoundBtnUI() {
+      if (!soundToggleBtn) return;
+      soundToggleBtn.textContent = state.soundMuted ? "🔕 Ses Kapalı" : "🔔 Ses Açık";
+      soundToggleBtn.setAttribute("aria-pressed", String(state.soundMuted));
+    }
 
     function setStatus(el, message, isError = false) {
       if (!el) return;
@@ -141,6 +243,12 @@
       }
 
       updateRingUI();
+      if (state.running && state.phase !== "idle") {
+        const prefix = state.phase === "break" ? "Mola" : "Odak";
+        document.title = `${formatMMSS(state.remainingSec)} · ${prefix} · LumiFlow`;
+      } else {
+        document.title = DEFAULT_DOC_TITLE;
+      }
     }
 
     function applyRhythm(focusMin, breakMin, isSoftMode = false, presetKey = null) {
@@ -149,6 +257,7 @@
         state.phase = "idle";
         state.running = false;
         state.elapsedFocusSec = 0;
+        state.nextEyeRestAtSec = EYE_REST_INTERVAL_SEC;
         state.sessionId = null;
       }
 
@@ -214,9 +323,15 @@
       if (!state.sessionId) {
         const mascot = getMascot();
         if (mascot) {
+          const rew = mascot.awardLocalSessionRewards
+            ? mascot.awardLocalSessionRewards(actualFocusMin, state.eyeRestCount)
+            : null;
+          const rewardNote = rew
+            ? ` +${rew.xpGained} XP ve Kızıl Pandan için ödül yiyecekler kazandın 🎋✨`
+            : " Şimdi kısa bir mola ver 🌸";
           mascot.setMood(
-            "calm",
-            `${actualFocusMin} dakikalık odak bloğunu tamamladın! Şimdi kısa bir mola ver 🌸`
+            "happy",
+            `${actualFocusMin} dakikalık odak bloğunu tamamladın!${rewardNote}`
           );
         }
         return;
@@ -238,6 +353,9 @@
         const data = await res.json();
         const mascot = getMascot();
         if (mascot) {
+          if (data.pet && typeof mascot.renderPetUI === "function") {
+            mascot.renderPetUI(data.pet);
+          }
           mascot.setMood(data.mascot_mood, data.mascot_message);
         }
         if (Array.isArray(data.newly_earned_badges) && data.newly_earned_badges.length > 0) {
@@ -253,27 +371,43 @@
           `Oturum #${sessionId} tamamlandı · ${actualFocusMin} dk odak, ${state.eyeRestCount} göz molası.`
         );
       } catch (err) {
+        const mascot = getMascot();
+        if (mascot && typeof mascot.awardLocalSessionRewards === "function") {
+          mascot.awardLocalSessionRewards(actualFocusMin, state.eyeRestCount);
+          mascot.setMood(
+            "happy",
+            `${actualFocusMin} dk odak tamamlandı! Kızıl Pandan için ödüller çantana eklendi 🎋`
+          );
+        }
         setStatus(timerStatus, "Oturum yerel olarak tamamlandı.", false);
       }
     }
 
     function startMainInterval() {
       stopMainInterval();
+      const now = Date.now();
+      state.lastTickAtMs = now;
+      state.phaseEndAtMs = now + state.remainingSec * 1000;
+
       state.mainIntervalId = setInterval(() => {
         if (!state.running || state.eyeRestActive) return;
 
-        if (state.phase === "focus") {
-          state.elapsedFocusSec += 1;
-        }
-        state.remainingSec -= 1;
+        const tickNow = Date.now();
+        const deltaSec = Math.max(1, Math.round((tickNow - state.lastTickAtMs) / 1000));
+        state.lastTickAtMs = tickNow;
 
-        // Her 20 dakikada bir 20-20-20 göz dinlendirme uyarısı
+        if (state.phase === "focus") {
+          state.elapsedFocusSec += deltaSec;
+        }
+        state.remainingSec = Math.max(0, Math.ceil((state.phaseEndAtMs - tickNow) / 1000));
+
+        // Her 20 dakikada bir 20-20-20 göz dinlendirme uyarısı (arka planda sekme kalsa bile kaçırmaz)
         if (
           state.phase === "focus" &&
           state.remainingSec > 0 &&
-          state.elapsedFocusSec > 0 &&
-          state.elapsedFocusSec % EYE_REST_INTERVAL_SEC === 0
+          state.elapsedFocusSec >= state.nextEyeRestAtSec
         ) {
+          state.nextEyeRestAtSec += EYE_REST_INTERVAL_SEC;
           triggerEyeRest(true);
         }
 
@@ -285,12 +419,13 @@
         }
 
         updateTimerUI();
-      }, 1000);
+      }, 500);
     }
 
     async function handlePhaseComplete() {
       stopMainInterval();
       state.running = false;
+      playGentleChime(state.soundMuted);
 
       if (state.phase === "focus") {
         const actualMin = Math.max(1, Math.round(state.elapsedFocusSec / 60));
@@ -334,6 +469,7 @@
       const mascot = getMascot();
       if (completed) {
         state.eyeRestCount += 1;
+        playGentleChime(state.soundMuted);
         if (mascot) {
           mascot.setMood(
             state.phase === "focus" ? "focused" : "calm",
@@ -366,6 +502,7 @@
 
       state.eyeRestActive = true;
       state.eyeRestRemainingSec = EYE_REST_DURATION_SEC;
+      state.eyeRestEndAtMs = Date.now() + EYE_REST_DURATION_SEC * 1000;
       eyeRestBanner.hidden = false;
       eyeRestCountdown.textContent = `${EYE_REST_DURATION_SEC} sn`;
       eyeRestProgressBar.style.width = "100%";
@@ -381,18 +518,16 @@
 
       stopEyeRestInterval();
       state.eyeRestIntervalId = setInterval(() => {
-        state.eyeRestRemainingSec -= 1;
-        const pct = Math.max(
-          0,
-          (state.eyeRestRemainingSec / EYE_REST_DURATION_SEC) * 100
-        );
-        eyeRestCountdown.textContent = `${Math.max(0, state.eyeRestRemainingSec)} sn`;
+        const rem = Math.max(0, Math.ceil((state.eyeRestEndAtMs - Date.now()) / 1000));
+        state.eyeRestRemainingSec = rem;
+        const pct = Math.max(0, (rem / EYE_REST_DURATION_SEC) * 100);
+        eyeRestCountdown.textContent = `${rem} sn`;
         eyeRestProgressBar.style.width = `${pct}%`;
 
-        if (state.eyeRestRemainingSec <= 0) {
+        if (rem <= 0) {
           finishEyeRest(true);
         }
-      }, 1000);
+      }, 250);
     }
 
     // Mikro Mola Kartları & Geri Dönüş Sorusu
@@ -431,6 +566,7 @@
         return;
       }
 
+      playGentleChime(state.soundMuted);
       promptReturnDifficulty(
         finished.breakType,
         finished.durationSec,
@@ -454,6 +590,7 @@
         breakType,
         durationSec,
         remainingSec: durationSec,
+        endAtMs: Date.now() + durationSec * 1000,
         title,
       };
 
@@ -473,8 +610,8 @@
 
       state.breakIntervalId = setInterval(() => {
         if (!state.activeBreak) return;
-        state.activeBreak.remainingSec -= 1;
-        const rem = Math.max(0, state.activeBreak.remainingSec);
+        const rem = Math.max(0, Math.ceil((state.activeBreak.endAtMs - Date.now()) / 1000));
+        state.activeBreak.remainingSec = rem;
         const pct = (rem / state.activeBreak.durationSec) * 100;
         activeBreakCountdown.textContent = formatMMSS(rem);
         activeBreakProgressBar.style.width = `${pct}%`;
@@ -482,7 +619,7 @@
         if (rem <= 0) {
           finishMicroBreak(false);
         }
-      }, 1000);
+      }, 250);
     }
 
     async function submitReturnDifficulty(difficulty) {
@@ -578,15 +715,24 @@
         state.totalPhaseSec = state.focusMin * 60;
         state.remainingSec = state.focusMin * 60;
         state.elapsedFocusSec = 0;
+        state.nextEyeRestAtSec = EYE_REST_INTERVAL_SEC;
         state.eyeRestCount = 0;
         state.running = true;
         updateTimerUI();
 
         const mascot = getMascot();
         if (mascot) {
+          const goalText = sessionGoalInput ? sessionGoalInput.value.trim() : "";
+          if (goalText && activeMicroTaskPill && activeMicroTaskPill.hidden) {
+            activeMicroTaskPill.textContent = `🎯 ${goalText}`;
+            activeMicroTaskPill.title = goalText;
+            activeMicroTaskPill.hidden = false;
+          }
           mascot.setMood(
             state.isSoftMode ? "gentle" : "focused",
-            `${state.focusMin} dakikalık odak oturumu başladı. Yanındayım!`
+            goalText
+              ? `"${goalText}" hedefiyle ${state.focusMin} dakikalık odak başladı. Yanındayım!`
+              : `${state.focusMin} dakikalık odak oturumu başladı. Yanındayım!`
           );
         }
         await startBackendSession();
@@ -606,6 +752,7 @@
     });
 
     resetBtn.addEventListener("click", () => {
+      const wasActiveFocus = state.phase === "focus" && state.elapsedFocusSec >= 5;
       stopMainInterval();
       stopEyeRestInterval();
       state.eyeRestActive = false;
@@ -618,6 +765,12 @@
       state.sessionId = null;
       updateTimerUI();
       setStatus(timerStatus, "Zamanlayıcı sıfırlandı.");
+      if (wasActiveFocus) {
+        const mascot = getMascot();
+        if (mascot && typeof mascot.triggerMoodEvent === "function") {
+          mascot.triggerMoodEvent("session_aborted");
+        }
+      }
     });
 
     completeBtn.addEventListener("click", async () => {
@@ -696,7 +849,20 @@
       }
     });
 
+    if (soundToggleBtn) {
+      soundToggleBtn.addEventListener("click", () => {
+        state.soundMuted = !state.soundMuted;
+        localStorage.setItem(SOUND_STORAGE_KEY, state.soundMuted ? "1" : "0");
+        syncSoundBtnUI();
+      });
+    }
+
+    if (ambientToggleBtn) {
+      ambientToggleBtn.addEventListener("click", toggleAmbientSound);
+    }
+
     // İlk yükleme
+    syncSoundBtnUI();
     updateTimerUI();
   });
 })();

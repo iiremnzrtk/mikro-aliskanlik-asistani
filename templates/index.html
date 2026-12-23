@@ -37,13 +37,90 @@
     </nav>
 
     <div id="workspaceTabPanel" class="tab-panel" role="tabpanel" data-tab-panel="workspace">
+    <!-- Faz 7: Bugünün Ritim Özeti -->
+    <section id="todaySummaryBar" class="today-summary-bar" aria-label="Bugünün Ritim Özeti">
+      <div class="today-summary-title">☀️ Bugünün Özeti</div>
+      <div class="today-summary-pills">
+        <span class="today-pill">Odak: <strong id="todayFocusMin">0 dk</strong></span>
+        <span class="today-pill">Oturum: <strong id="todaySessions">0</strong></span>
+        <span class="today-pill">20-20-20: <strong id="todayEyeRests">0</strong></span>
+        <span class="today-pill">Mola: <strong id="todayBreaks">0</strong></span>
+      </div>
+    </section>
+
     <main class="main-grid">
-      <!-- Sol Panel: Aktif Maskot Rehberi -->
-      <section class="card mascot-card" aria-label="Lumi Maskot Rehberi">
-        <div id="mascotStage" class="mascot-stage" data-mood="calm"></div>
-        <span id="mascotMoodTag" class="mascot-mood-tag">Sakin & Dengeli</span>
+      <!-- Sol Panel: Aktif Kızıl Panda Maskot & Besleme Rehberi -->
+      <section class="card mascot-card" aria-label="Lumi Kızıl Panda Maskot Rehberi">
+        <div class="mascot-top-row">
+          <span id="petLevelBadge" class="pet-level-badge">🌟 Seviye 1</span>
+          <div class="pet-xp-wrap" title="Seviye ilerlemesi">
+            <div class="pet-xp-track">
+              <div id="petXpBar" class="pet-xp-bar" style="width: 20%;"></div>
+            </div>
+            <span id="petXpText" class="pet-xp-text">20 / 100 XP</span>
+          </div>
+          <button id="petActionBtn" type="button" class="pet-pat-btn" title="Lumi'yi sev ve mutlu et">
+            🐾 Sev
+          </button>
+        </div>
+
+        <div id="mascotStage" class="mascot-stage" data-mood="calm" role="button" tabindex="0" aria-label="Kızıl Panda Lumi (sevmek için tıkla)"></div>
+
+        <div class="mascot-mood-row">
+          <span id="mascotMoodTag" class="mascot-mood-tag">Sakin &amp; Dengeli</span>
+          <div class="mood-quick-pills" role="group" aria-label="Maskot duygu önizleme">
+            <button type="button" class="mood-pill-btn" data-preview-mood="happy" title="Mutlu">😊</button>
+            <button type="button" class="mood-pill-btn" data-preview-mood="sad" title="Üzgün">🥺</button>
+            <button type="button" class="mood-pill-btn" data-preview-mood="angry" title="Kızgın">😤</button>
+          </div>
+        </div>
+
         <div id="mascotBubble" class="speech-bubble" aria-live="polite">
-          Merhaba! Bugünkü enerjine göre en nazik çalışma ritmini birlikte seçelim.
+          Merhaba! Ben Kızıl Pandan Lumi. Odak bloklarını tamamla, kazandığın yiyeceklerle beni besle!
+        </div>
+
+        <!-- Tokluk & Mutluluk Barları -->
+        <div class="pet-vitals">
+          <div class="pet-vital-item">
+            <div class="pet-vital-head">
+              <span>🍽️ Tokluk</span>
+              <strong id="petHungerVal">65%</strong>
+            </div>
+            <div class="pet-vital-track">
+              <div id="petHungerBar" class="pet-vital-fill is-hunger" style="width: 65%;"></div>
+            </div>
+          </div>
+          <div class="pet-vital-item">
+            <div class="pet-vital-head">
+              <span>💛 Mutluluk</span>
+              <strong id="petHappinessVal">75%</strong>
+            </div>
+            <div class="pet-vital-track">
+              <div id="petHappinessBar" class="pet-vital-fill is-happy" style="width: 75%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Besleme Çantası -->
+        <div class="pet-pantry" aria-label="Maskot Besleme Envanteri">
+          <div class="pet-pantry-title">Kızıl Pandanı Besle <span class="pet-pantry-hint">(Odak bitirince kazanılır)</span></div>
+          <div class="pet-food-grid">
+            <button type="button" class="food-btn" data-food="bamboo">
+              <span class="food-emoji" aria-hidden="true">🎋</span>
+              <span class="food-name">Bambu</span>
+              <span id="foodCountBamboo" class="food-count">2</span>
+            </button>
+            <button type="button" class="food-btn" data-food="apple">
+              <span class="food-emoji" aria-hidden="true">🍎</span>
+              <span class="food-name">Elma</span>
+              <span id="foodCountApple" class="food-count">1</span>
+            </button>
+            <button type="button" class="food-btn" data-food="berry">
+              <span class="food-emoji" aria-hidden="true">🍓</span>
+              <span class="food-name">Altın Çilek</span>
+              <span id="foodCountBerry" class="food-count">0</span>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -166,6 +243,17 @@
           <button type="submit" class="secondary-btn">Uygula</button>
         </form>
 
+        <div class="session-goal-wrap">
+          <input
+            id="sessionGoalInput"
+            type="text"
+            class="session-goal-input"
+            maxlength="80"
+            placeholder="🎯 Bu odak bloğunda hedefin nedir? (isteğe bağlı)"
+            aria-label="Odak bloğu hedefi"
+          >
+        </div>
+
         <div class="timer-ring-wrap">
           <svg class="timer-ring-svg" viewBox="0 0 220 220" aria-hidden="true">
             <circle class="timer-ring-bg" cx="110" cy="110" r="94"></circle>
@@ -202,9 +290,17 @@
 
         <div class="timer-footer-meta">
           <span id="eyeRestCountBadge" class="meta-pill">👀 20-20-20: 0</span>
-          <button id="eyeRestQuickBtn" type="button" class="ghost-btn" title="20 saniyelik göz dinlendirme başlat">
-            Şimdi Göz Dinlendir
-          </button>
+          <div class="timer-meta-actions">
+            <button id="ambientToggleBtn" type="button" class="ghost-btn" aria-pressed="false" title="Odak sırasında yumuşak ortam sesi">
+              🎧 Ortam Sesi
+            </button>
+            <button id="soundToggleBtn" type="button" class="ghost-btn" aria-pressed="false" title="Bildirim sesini aç/kapat">
+              🔔 Ses Açık
+            </button>
+            <button id="eyeRestQuickBtn" type="button" class="ghost-btn" title="20 saniyelik göz dinlendirme başlat">
+              Şimdi Göz Dinlendir
+            </button>
+          </div>
         </div>
 
         <div id="timerStatus" class="status-message" aria-live="polite"></div>
@@ -331,6 +427,10 @@
           <div>
             <h2 class="checkin-title">Gün &amp; Saat Dilimi Trendleri</h2>
             <p class="checkin-desc">Son 7 gündeki odak süresi, ortalama enerji, göz molası ve en iyi toparlayan mola türü.</p>
+          </div>
+          <div class="export-actions">
+            <a id="exportCsvBtn" class="ghost-btn export-link" href="/api/trends/export?format=csv" download>⬇ CSV İndir</a>
+            <a id="exportJsonBtn" class="ghost-btn export-link" href="/api/trends/export?format=json" download>⬇ JSON İndir</a>
           </div>
         </div>
 

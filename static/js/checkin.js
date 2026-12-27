@@ -54,6 +54,80 @@ document.addEventListener("DOMContentLoaded", () => {
     lastCheckinId: null,
   };
 
+  const DAILY_GOAL_KEY = "lumiflow_daily_goal_hours";
+  let todayFocusMinCached = 0;
+
+  function getDailyGoalHours() {
+    const raw = parseFloat(localStorage.getItem(DAILY_GOAL_KEY) || "4");
+    return Number.isFinite(raw) && raw >= 0.5 && raw <= 16 ? raw : 4;
+  }
+
+  function formatHoursMinutes(totalMin) {
+    const mins = Math.max(0, Math.round(totalMin || 0));
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return `${h} sa ${m} dk`;
+  }
+
+  function renderDailyGoalProgress(totalMin) {
+    todayFocusMinCached = Math.max(0, Math.round(totalMin || 0));
+    const goalHours = getDailyGoalHours();
+    const goalMin = Math.max(30, Math.round(goalHours * 60));
+    const pct = Math.min(100, Math.round((todayFocusMinCached / goalMin) * 100));
+
+    const hoursEl = document.getElementById("todayHoursDisplay");
+    const goalLblEl = document.getElementById("dailyGoalLabel");
+    const pctEl = document.getElementById("dailyGoalPercent");
+    const fillEl = document.getElementById("dailyGoalProgressFill");
+    const statusEl = document.getElementById("dailyGoalStatus");
+    const customInput = document.getElementById("dailyGoalHoursInput");
+
+    if (hoursEl) hoursEl.textContent = formatHoursMinutes(todayFocusMinCached);
+    if (goalLblEl) goalLblEl.textContent = `${goalHours} sa`;
+    if (pctEl) pctEl.textContent = `%${pct}`;
+    if (fillEl) fillEl.style.width = `${pct}%`;
+    if (customInput && document.activeElement !== customInput) {
+      customInput.value = String(goalHours);
+    }
+
+    document.querySelectorAll(".goal-preset-btn").forEach((btn) => {
+      btn.classList.toggle("is-active", parseFloat(btn.dataset.goalHours) === goalHours);
+    });
+
+    if (statusEl) {
+      if (todayFocusMinCached === 0) {
+        statusEl.textContent = "Hedefine başlamak için ilk odak oturumunu başlat!";
+      } else if (pct >= 100) {
+        statusEl.textContent = "🎉 Tebrikler! Bugünkü günlük çalışma hedefini tamamladın!";
+      } else {
+        const rem = Math.max(0, goalMin - todayFocusMinCached);
+        statusEl.textContent = `Günlük hedefe ${formatHoursMinutes(rem)} kaldı — harika gidiyorsun!`;
+      }
+    }
+  }
+
+  function bindDailyGoalControls() {
+    document.querySelectorAll(".goal-preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const h = parseFloat(btn.dataset.goalHours);
+        if (Number.isFinite(h)) {
+          localStorage.setItem(DAILY_GOAL_KEY, String(h));
+          renderDailyGoalProgress(todayFocusMinCached);
+        }
+      });
+    });
+
+    const customInput = document.getElementById("dailyGoalHoursInput");
+    if (customInput) {
+      customInput.addEventListener("change", () => {
+        const h = Math.max(0.5, Math.min(16, parseFloat(customInput.value) || 4));
+        localStorage.setItem(DAILY_GOAL_KEY, String(h));
+        renderDailyGoalProgress(todayFocusMinCached);
+      });
+    }
+    renderDailyGoalProgress(todayFocusMinCached);
+  }
+
   async function loadTodaySummary() {
     const focusEl = document.getElementById("todayFocusMin");
     const sessionsEl = document.getElementById("todaySessions");
@@ -65,18 +139,23 @@ document.addEventListener("DOMContentLoaded", () => {
       const res = await fetch("/api/today");
       if (!res.ok) return;
       const data = await res.json();
-      focusEl.textContent = `${data.total_focus_min || 0} dk`;
+      const totalMin = data.total_focus_min || 0;
+      focusEl.textContent = `${totalMin} dk`;
       if (sessionsEl) sessionsEl.textContent = String(data.completed_sessions || 0);
       if (eyeEl) eyeEl.textContent = String(data.total_eye_rests || 0);
       if (breaksEl) breaksEl.textContent = String(data.total_breaks || 0);
+      renderDailyGoalProgress(totalMin);
     } catch (_) {
-      // Çevrimdışı durumda sessizce geç
+      renderDailyGoalProgress(todayFocusMinCached);
     }
   }
+
+  bindDailyGoalControls();
 
   window.lumiApp = {
     mascot,
     getTimeSlot: () => state.timeSlot,
+    refreshTodaySummary: loadTodaySummary,
   };
 
   const slotButtons = document.querySelectorAll(".slot-btn");

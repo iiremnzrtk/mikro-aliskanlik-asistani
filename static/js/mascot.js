@@ -7,46 +7,14 @@
 const PET_STORAGE_KEY = "lumiflow_pet_state_v1";
 
 const MOOD_META = {
-  calm: {
-    label: "Sakin & Dengeli",
-    badge: "🌿",
-    overlayHtml: `<span class="panda-fx fx-sparkle">✨</span>`,
-  },
-  focused: {
-    label: "Derin Odak",
-    badge: "🎯",
-    overlayHtml: `<span class="panda-fx fx-focus">🎯</span><span class="panda-fx fx-sparkle">✨</span>`,
-  },
-  gentle: {
-    label: "Şefkatli & Yumuşak",
-    badge: "🌸",
-    overlayHtml: `<span class="panda-fx fx-heart">🌸</span>`,
-  },
-  happy: {
-    label: "Çok Mutlu!",
-    badge: "😊",
-    overlayHtml: `<span class="panda-fx fx-heart">💛</span><span class="panda-fx fx-sparkle">✨</span>`,
-  },
-  celebrate: {
-    label: "Kutlama Zamanı!",
-    badge: "🎉",
-    overlayHtml: `<span class="panda-fx fx-crown">👑</span><span class="panda-fx fx-heart">🎉</span><span class="panda-fx fx-sparkle">✨</span>`,
-  },
-  sad: {
-    label: "Biraz Üzgün & Aç",
-    badge: "🥺",
-    overlayHtml: `<span class="panda-fx fx-tear">💧</span><span class="panda-fx fx-cloud">☁️</span>`,
-  },
-  angry: {
-    label: "Küstüm / Kızgın!",
-    badge: "😤",
-    overlayHtml: `<span class="panda-fx fx-angry-brows">💢</span><span class="panda-fx fx-steam">💨</span>`,
-  },
-  eating: {
-    label: "Keyifle Yiyor!",
-    badge: "😋",
-    overlayHtml: `<span class="panda-fx fx-eat">🎋</span><span class="panda-fx fx-heart">💛</span>`,
-  },
+  calm: { label: "Sakin & Dengeli", badge: "🌿" },
+  focused: { label: "Derin Odak", badge: "🎯" },
+  gentle: { label: "Şefkatli & Yumuşak", badge: "🌸" },
+  happy: { label: "Çok Mutlu!", badge: "😊" },
+  celebrate: { label: "Kutlama Zamanı!", badge: "🎉" },
+  sad: { label: "Biraz Üzgün & Aç", badge: "🥺" },
+  angry: { label: "Küstüm / Kızgın!", badge: "😤" },
+  eating: { label: "Keyifle Yiyor!", badge: "😋" },
 };
 
 const DEFAULT_PET_STATE = {
@@ -93,25 +61,6 @@ const LOCAL_FOOD_CFG = {
   },
 };
 
-function buildMascotPortrait(mood) {
-  const safeMood = MOOD_META[mood] ? mood : "calm";
-  const meta = MOOD_META[safeMood];
-
-  return `
-    <div class="panda-portrait-wrap" data-mood="${safeMood}">
-      <div class="panda-aura"></div>
-      <img
-        src="/static/img/lumi-panda.jpg"
-        alt="Kızıl Panda Maskot Lumi (${meta.label})"
-        class="panda-photo"
-        draggable="false"
-      />
-      <div class="panda-mood-badge" aria-hidden="true">${meta.badge}</div>
-      <div class="panda-overlays" aria-hidden="true">${meta.overlayHtml}</div>
-    </div>
-  `;
-}
-
 class LumiMascot {
   constructor({ stageEl, bubbleEl, moodTagEl }) {
     this.stageEl = stageEl;
@@ -120,6 +69,21 @@ class LumiMascot {
     this.currentMood = "calm";
     this._bubbleTimer = null;
     this.petState = this._loadLocalPet();
+    this.fox3d = window.Fox3DStage && this.stageEl ? new window.Fox3DStage(this.stageEl) : null;
+  }
+
+  spawnParticles(emoji = "💜", count = 4) {
+    const layer = document.getElementById("foxParticleLayer");
+    if (!layer) return;
+    for (let i = 0; i < count; i += 1) {
+      const span = document.createElement("span");
+      span.className = "fox-float-particle";
+      span.textContent = emoji;
+      span.style.left = `${22 + Math.random() * 56}%`;
+      span.style.animationDelay = `${i * 0.08}s`;
+      layer.appendChild(span);
+      setTimeout(() => span.remove(), 1450);
+    }
   }
 
   _loadLocalPet() {
@@ -149,7 +113,9 @@ class LumiMascot {
 
     if (this.stageEl) {
       this.stageEl.dataset.mood = safeMood;
-      this.stageEl.innerHTML = buildMascotPortrait(safeMood);
+    }
+    if (this.fox3d) {
+      this.fox3d.setMood(safeMood);
     }
 
     if (this.moodTagEl) {
@@ -261,6 +227,8 @@ class LumiMascot {
         throw new Error("offline");
       }
       const data = await res.json();
+      if (this.fox3d) this.fox3d.triggerEat();
+      this.spawnParticles(cfg.emoji, 5);
       this.setMood("eating", data.mascot_message);
       this.renderPetUI(data.pet);
       setTimeout(() => {
@@ -288,6 +256,8 @@ class LumiMascot {
       pet.mood = leveledUp ? "celebrate" : "happy";
 
       this.renderPetUI(pet);
+      if (this.fox3d) this.fox3d.triggerEat();
+      this.spawnParticles(cfg.emoji, 5);
       const msg = leveledUp ? `Seviye ${pet.level} oldu! 🎉 ${cfg.reaction}` : cfg.reaction;
       this.setMood("eating", msg);
       setTimeout(() => {
@@ -305,11 +275,17 @@ class LumiMascot {
       });
       if (!res.ok) throw new Error("offline");
       const data = await res.json();
+      if (eventType === "pet") {
+        if (this.fox3d) this.fox3d.triggerPet();
+        this.spawnParticles("💜", 5);
+      }
       this.renderPetUI(data.pet);
       this.setMood(data.mascot_mood, data.mascot_message);
     } catch (_) {
       const pet = { ...this.petState };
       if (eventType === "pet") {
+        if (this.fox3d) this.fox3d.triggerPet();
+        this.spawnParticles("💜", 5);
         pet.happiness = Math.min(100, pet.happiness + 4);
         pet.mood = pet.happiness >= 60 ? "happy" : "calm";
         this.renderPetUI(pet);
@@ -350,7 +326,8 @@ class LumiMascot {
 document.addEventListener("DOMContentLoaded", () => {
   const foodButtons = document.querySelectorAll(".food-btn");
   const patBtn = document.getElementById("petActionBtn");
-  const stageEl = document.getElementById("mascotStage");
+  const danceBtn = document.getElementById("foxDanceBtn");
+  const spinBtn = document.getElementById("foxSpinBtn");
   const previewButtons = document.querySelectorAll(".mood-pill-btn");
 
   foodButtons.forEach((btn) => {
@@ -369,10 +346,24 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  if (stageEl) {
-    stageEl.addEventListener("click", () => {
-      if (window.lumiApp && window.lumiApp.mascot) {
-        window.lumiApp.mascot.triggerMoodEvent("pet");
+  if (danceBtn) {
+    danceBtn.addEventListener("click", () => {
+      const mascot = window.lumiApp && window.lumiApp.mascot;
+      if (mascot && mascot.fox3d) {
+        mascot.fox3d.triggerPlay();
+        mascot.spawnParticles("✨", 4);
+        mascot.setMood("happy", "Yaşasın! Birlikte oyun oynamak harika hissettiriyor 🦊✨");
+      }
+    });
+  }
+
+  if (spinBtn) {
+    spinBtn.addEventListener("click", () => {
+      const mascot = window.lumiApp && window.lumiApp.mascot;
+      if (mascot && mascot.fox3d) {
+        mascot.fox3d.triggerSpin();
+        mascot.spawnParticles("🌀", 3);
+        mascot.say("Vuhuu! 360° dönüş tamamlandı 🌀🦊");
       }
     });
   }
@@ -384,6 +375,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!mascot) return;
       const msgMap = {
         happy: "Çok mutluyum! Birlikte harika bir odak ritmi yakaladık 😊✨",
+        celebrate: "Kutlama zamanı! Hedeflerine bir adım daha yaklaştın 🎉🦊",
         sad: "Birazcık üzgünüm ve karnım acıktı... Bana bir bambu verir misin? 🥺🎋",
         angry: "Hımm! Odak bloğunu yarıda bırakınca birazcık kızgın olabiliyorum 😤💢",
       };

@@ -1,0 +1,182 @@
+/* Tam Ekran Lumi ile Rehberli Mola & Göz Dinlendirme Overlay */
+.fs-break-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 960;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 22px 28px 34px;
+  background:
+    radial-gradient(circle at 22% 24%, rgba(167, 139, 250, 0.26) 0%, transparent 50%),
+    radial-gradient(circle at 78% 76%, rgba(244, 114, 182, 0.22) 0%, transparent 48%),
+    linear-gradient(160deg, #1f1433 0%, #2e1d4a 52%, #231538 100%);
+  color: #FFFFFF;
+}
+
+.fs-break-overlay[hidden] {
+  display: none !important;
+}
+
+.fs-break-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+  max-width: 620px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.fs-break-cue-pill {
+  padding: 9px 20px;
+  border-radius: 999px;
+  background: rgba(237, 228, 250, 0.16);
+  border: 1px solid rgba(216, 199, 240, 0.38);
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #F5ECFF;
+  letter-spacing: 0.01em;
+}
+
+.fs-break-stage-wrap {
+  position: relative;
+  width: min(340px, 76vw);
+  height: min(300px, 64vw);
+  display: grid;
+  place-items: center;
+}
+
+.fs-break-aura {
+  position: absolute;
+  width: 230px;
+  height: 230px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(192, 132, 252, 0.35) 0%, rgba(244, 114, 182, 0.12) 60%, transparent 75%);
+  border: 2px solid rgba(216, 199, 240, 0.35);
+  transition: transform 0.6s ease, box-shadow 0.6s ease, border-color 0.4s ease;
+  pointer-events: none;
+}
+
+.fs-break-aura.is-inhale {
+  transform: scale(1.26);
+  border-color: rgba(192, 132, 252, 0.85);
+  box-shadow: 0 0 55px rgba(192, 132, 252, 0.45);
+}
+
+.fs-break-aura.is-hold {
+  transform: scale(1.26);
+  border-color: rgba(244, 114, 182, 0.85);
+  box-shadow: 0 0 65px rgba(244, 114, 182, 0.45);
+}
+
+.fs-break-aura.is-exhale {
+  transform: scale(0.92);
+  border-color: rgba(167, 243, 208, 0.7);
+  box-shadow: 0 0 30px rgba(167, 243, 208, 0.25);
+}
+
+.fs-break-aura.is-eye-rest {
+  animation: fsEyeAuraPulse 4.5s ease-in-out infinite;
+}
+
+.fs-break-aura.is-stretch {
+  animation: fsStretchAuraPulse 3.2s ease-in-out infinite;
+}
+
+@keyframes fsEyeAuraPulse {
+  0%, 100% { transform: scale(0.98); opacity: 0.75; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+
+@keyframes fsStretchAuraPulse {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.1) rotate(6deg); }
+}
+
+.fs-break-mascot-stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.fs-break-mascot-stage:active {
+  cursor: grabbing;
+}
+
+.fs-break-timer-block {
+  width: min(440px, 92vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.fs-break-countdown {
+  font-size: clamp(2.5rem, 7vw, 3.6rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: #FFFFFF;
+}
+
+.fs-break-guide {
+  margin: 0;
+  font-size: 0.96rem;
+  color: rgba(245, 236, 255, 0.88);
+  line-height: 1.45;
+}
+
+.fs-break-progress-track {
+  width: 100%;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.fs-break-progress-bar {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #C084FC 0%, #F472B6 100%);
+  transition: width 0.25s linear;
+}
+
+.fs-break-return-panel {
+  width: min(460px, 94vw);
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(216, 199, 240, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fs-break-return-panel[hidden] {
+  display: none !important;
+}
+
+.fs-break-return-prompt {
+  margin: 0;
+  font-size: 0.96rem;
+  color: #F5ECFF;
+}
+
+.fs-return-btn {
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.fs-return-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.28);
+}

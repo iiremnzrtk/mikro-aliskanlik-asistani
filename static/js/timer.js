@@ -87,6 +87,34 @@
     const ambientToggleBtn = document.getElementById("ambientToggleBtn");
     const sessionGoalInput = document.getElementById("sessionGoalInput");
 
+    // Tam Ekran Geri Sayım DOM elemanları
+    const timerFullscreenBtn = document.getElementById("timerFullscreenBtn");
+    const fsOverlay = document.getElementById("fullscreenTimerOverlay");
+    const fsPhaseBadge = document.getElementById("fsPhaseBadge");
+    const fsGoalPill = document.getElementById("fsGoalPill");
+    const fsRingProgress = document.getElementById("fsRingProgress");
+    const fsTimerDisplay = document.getElementById("fsTimerDisplay");
+    const fsSubLabel = document.getElementById("fsSubLabel");
+    const fsStartPauseBtn = document.getElementById("fsStartPauseBtn");
+    const fsAmbientBtn = document.getElementById("fsAmbientBtn");
+    const fsCompleteBtn = document.getElementById("fsCompleteBtn");
+    const fsResetBtn = document.getElementById("fsResetBtn");
+    const fsExitBtn = document.getElementById("fsExitBtn");
+    const FS_RING_CIRCUMFERENCE = 2 * Math.PI * 122;
+
+    function openFullscreenTimer() {
+      if (!fsOverlay) return;
+      fsOverlay.hidden = false;
+      document.body.style.overflow = "hidden";
+      updateTimerUI();
+    }
+
+    function closeFullscreenTimer() {
+      if (!fsOverlay || fsOverlay.hidden) return;
+      fsOverlay.hidden = true;
+      document.body.style.overflow = "";
+    }
+
     let ambientCtx = null;
     let ambientSource = null;
     let ambientActive = false;
@@ -106,6 +134,9 @@
           ambientToggleBtn.textContent = "🎧 Ortam Sesi";
           ambientToggleBtn.setAttribute("aria-pressed", "false");
           ambientToggleBtn.classList.remove("is-active-ambient");
+        }
+        if (fsAmbientBtn) {
+          fsAmbientBtn.textContent = "🎧 Ortam Sesi";
         }
         return;
       }
@@ -142,6 +173,9 @@
           ambientToggleBtn.setAttribute("aria-pressed", "true");
           ambientToggleBtn.classList.add("is-active-ambient");
         }
+        if (fsAmbientBtn) {
+          fsAmbientBtn.textContent = "🎧 Ortam Sesi Açık";
+        }
       } catch (_) {
         ambientActive = false;
       }
@@ -159,6 +193,7 @@
     const returnFeedbackPanel = document.getElementById("returnFeedbackPanel");
     const returnButtons = document.querySelectorAll(".return-btn");
     const breakStatus = document.getElementById("breakStatus");
+    const bs = (fn, a, b) => window.LumiBreakStudio && window.LumiBreakStudio[fn] && window.LumiBreakStudio[fn](a, b);
 
     if (!ringProgress || !timerDisplay) return;
 
@@ -205,10 +240,20 @@
 
     function updateRingUI() {
       const ratio = state.totalPhaseSec > 0 ? state.remainingSec / state.totalPhaseSec : 1;
-      const offset = RING_CIRCUMFERENCE * (1 - Math.max(0, Math.min(1, ratio)));
+      const clampedRatio = Math.max(0, Math.min(1, ratio));
+      const offset = RING_CIRCUMFERENCE * (1 - clampedRatio);
       ringProgress.style.strokeDashoffset = String(offset);
       ringProgress.classList.toggle("is-break", state.phase === "break");
-      timerDisplay.textContent = formatMMSS(state.remainingSec);
+      const formatted = formatMMSS(state.remainingSec);
+      timerDisplay.textContent = formatted;
+
+      if (fsRingProgress) {
+        fsRingProgress.style.strokeDashoffset = String(FS_RING_CIRCUMFERENCE * (1 - clampedRatio));
+        fsRingProgress.classList.toggle("is-break", state.phase === "break");
+      }
+      if (fsTimerDisplay) {
+        fsTimerDisplay.textContent = formatted;
+      }
     }
 
     function updateTimerUI() {
@@ -243,6 +288,22 @@
       }
 
       updateRingUI();
+      if (fsPhaseBadge) {
+        fsPhaseBadge.textContent = phaseBadge.textContent;
+        fsPhaseBadge.dataset.phase = phaseBadge.dataset.phase;
+      }
+      if (fsSubLabel) fsSubLabel.textContent = timerSubLabel.textContent;
+      if (fsStartPauseBtn) fsStartPauseBtn.textContent = startPauseBtn.textContent;
+      if (fsCompleteBtn) fsCompleteBtn.disabled = completeBtn.disabled;
+      if (fsGoalPill) {
+        const goalTxt = sessionGoalInput ? sessionGoalInput.value.trim() : "";
+        if (goalTxt) {
+          fsGoalPill.textContent = `🎯 ${goalTxt}`;
+          fsGoalPill.hidden = false;
+        } else {
+          fsGoalPill.hidden = true;
+        }
+      }
       if (state.running && state.phase !== "idle") {
         const prefix = state.phase === "break" ? "Mola" : "Odak";
         document.title = `${formatMMSS(state.remainingSec)} · ${prefix} · LumiFlow`;
@@ -413,6 +474,7 @@
 
         if (state.remainingSec <= 0) {
           state.remainingSec = 0;
+          closeFullscreenTimer();
           updateTimerUI();
           handlePhaseComplete();
           return;
@@ -465,6 +527,8 @@
       stopEyeRestInterval();
       state.eyeRestActive = false;
       eyeRestBanner.hidden = true;
+      bs("clearActivity");
+      bs("close");
 
       const mascot = getMascot();
       if (completed) {
@@ -515,6 +579,7 @@
         );
       }
       updateTimerUI();
+      bs("open", { mode: "eye-rest", countdownText: `${EYE_REST_DURATION_SEC} sn`, isEyeRest: true });
 
       stopEyeRestInterval();
       state.eyeRestIntervalId = setInterval(() => {
@@ -523,11 +588,12 @@
         const pct = Math.max(0, (rem / EYE_REST_DURATION_SEC) * 100);
         eyeRestCountdown.textContent = `${rem} sn`;
         eyeRestProgressBar.style.width = `${pct}%`;
+        bs("updateStep", `${rem} sn`, pct);
 
         if (rem <= 0) {
           finishEyeRest(true);
         }
-      }, 250);
+      }, 150);
     }
 
     // Mikro Mola Kartları & Geri Dönüş Sorusu
@@ -548,6 +614,7 @@
       returnButtons.forEach((btn) => {
         btn.disabled = false;
       });
+      bs("showReturnPrompt");
       const mascot = getMascot();
       if (mascot) {
         mascot.setMood("gentle", mascotPrompt);
@@ -560,8 +627,10 @@
       state.activeBreak = null;
       activeBreakPanel.hidden = true;
       clearActiveBreakCards();
+      bs("clearActivity");
 
       if (cancelled || !finished) {
+        bs("close");
         setStatus(breakStatus, "Mikro mola iptal edildi.");
         return;
       }
@@ -601,12 +670,8 @@
       activeBreakProgressBar.style.width = "100%";
 
       const mascot = getMascot();
-      if (mascot) {
-        mascot.setMood(
-          "gentle",
-          `${title} molası başladı (${durationSec} sn). Kendine nazik davran 🌿`
-        );
-      }
+      if (mascot) mascot.setMood("gentle", `${title} molası başladı (${durationSec} sn). Lumi seninle 🌿`);
+      bs("open", { breakType, title, guideText: guide, countdownText: formatMMSS(durationSec) });
 
       state.breakIntervalId = setInterval(() => {
         if (!state.activeBreak) return;
@@ -615,11 +680,12 @@
         const pct = (rem / state.activeBreak.durationSec) * 100;
         activeBreakCountdown.textContent = formatMMSS(rem);
         activeBreakProgressBar.style.width = `${pct}%`;
+        bs("updateStep", formatMMSS(rem), pct);
 
         if (rem <= 0) {
           finishMicroBreak(false);
         }
-      }, 250);
+      }, 150);
     }
 
     async function submitReturnDifficulty(difficulty) {
@@ -664,6 +730,7 @@
         }
         window.dispatchEvent(new CustomEvent("lumi:data-updated"));
         returnFeedbackPanel.hidden = true;
+        bs("close");
         state.pendingReturnBreak = null;
         setStatus(
           breakStatus,
@@ -737,6 +804,7 @@
         }
         await startBackendSession();
         startMainInterval();
+        openFullscreenTimer();
         return;
       }
 
@@ -752,6 +820,7 @@
     });
 
     resetBtn.addEventListener("click", () => {
+      closeFullscreenTimer();
       const wasActiveFocus = state.phase === "focus" && state.elapsedFocusSec >= 5;
       stopMainInterval();
       stopEyeRestInterval();
@@ -860,6 +929,30 @@
     if (ambientToggleBtn) {
       ambientToggleBtn.addEventListener("click", toggleAmbientSound);
     }
+
+    if (timerFullscreenBtn) {
+      timerFullscreenBtn.addEventListener("click", openFullscreenTimer);
+    }
+    if (fsExitBtn) {
+      fsExitBtn.addEventListener("click", closeFullscreenTimer);
+    }
+    if (fsStartPauseBtn) {
+      fsStartPauseBtn.addEventListener("click", () => startPauseBtn.click());
+    }
+    if (fsAmbientBtn) {
+      fsAmbientBtn.addEventListener("click", toggleAmbientSound);
+    }
+    if (fsCompleteBtn) {
+      fsCompleteBtn.addEventListener("click", () => {
+        closeFullscreenTimer();
+        completeBtn.click();
+      });
+    }
+    if (fsResetBtn) {
+      fsResetBtn.addEventListener("click", () => resetBtn.click());
+    }
+    bs("setCallbacks", { onDone: (e) => e && finishEyeRest(true) });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && fsOverlay && !fsOverlay.hidden && !bs("isOpen")) closeFullscreenTimer(); });
 
     // İlk yükleme
     syncSoundBtnUI();

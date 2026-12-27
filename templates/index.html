@@ -37,20 +37,79 @@
     </nav>
 
     <div id="workspaceTabPanel" class="tab-panel" role="tabpanel" data-tab-panel="workspace">
-    <!-- Faz 7: Bugünün Ritim Özeti -->
-    <section id="todaySummaryBar" class="today-summary-bar" aria-label="Bugünün Ritim Özeti">
-      <div class="today-summary-title">☀️ Bugünün Özeti</div>
+    <!-- Günlük Odak Hedefi & Çalışma Saati Özeti -->
+    <section id="todaySummaryBar" class="today-dashboard" aria-label="Günlük Odak Hedefi ve Çalışma Özeti">
+      <div class="today-dash-top">
+        <div class="today-dash-headline">
+          <div class="today-dash-badge">☀️</div>
+          <div>
+            <div class="today-summary-title">Bugünün Çalışma Özeti &amp; Günlük Hedef</div>
+            <div class="today-hours-row">
+              Bugün toplam: <strong id="todayHoursDisplay" class="today-hours-big">0 sa 0 dk</strong>
+              <span class="today-goal-divider">/</span>
+              Hedef: <strong id="dailyGoalLabel">4 sa</strong>
+              <span id="dailyGoalPercent" class="goal-percent-pill">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="daily-goal-controls" aria-label="Günlük çalışma hedefi seçimi">
+          <span class="goal-ctrl-label">🎯 Günlük Hedef:</span>
+          <div class="goal-preset-group" role="group" aria-label="Hazır günlük saat hedefleri">
+            <button type="button" class="goal-preset-btn" data-goal-hours="2">2 sa</button>
+            <button type="button" class="goal-preset-btn is-active" data-goal-hours="4">4 sa</button>
+            <button type="button" class="goal-preset-btn" data-goal-hours="6">6 sa</button>
+            <button type="button" class="goal-preset-btn" data-goal-hours="8">8 sa</button>
+          </div>
+          <label class="goal-custom-wrap" title="Özel günlük saat hedefi">
+            <input id="dailyGoalHoursInput" type="number" min="0.5" max="16" step="0.5" value="4" aria-label="Özel günlük hedef (saat)" />
+            <span>sa</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="daily-goal-progress-wrap">
+        <div class="daily-goal-track">
+          <div id="dailyGoalProgressFill" class="daily-goal-fill" style="width: 0%;"></div>
+        </div>
+        <span id="dailyGoalStatus" class="daily-goal-status">Hedefine başlamak için ilk odak oturumunu başlat!</span>
+      </div>
+
       <div class="today-summary-pills">
-        <span class="today-pill">Odak: <strong id="todayFocusMin">0 dk</strong></span>
-        <span class="today-pill">Oturum: <strong id="todaySessions">0</strong></span>
-        <span class="today-pill">20-20-20: <strong id="todayEyeRests">0</strong></span>
-        <span class="today-pill">Mola: <strong id="todayBreaks">0</strong></span>
+        <div class="today-stat-card">
+          <span class="stat-ico">⏱️</span>
+          <div>
+            <span class="stat-lbl">Odak Süresi</span>
+            <strong id="todayFocusMin" class="stat-val">0 dk</strong>
+          </div>
+        </div>
+        <div class="today-stat-card">
+          <span class="stat-ico">🔥</span>
+          <div>
+            <span class="stat-lbl">Tamamlanan Oturum</span>
+            <strong id="todaySessions" class="stat-val">0</strong>
+          </div>
+        </div>
+        <div class="today-stat-card">
+          <span class="stat-ico">👀</span>
+          <div>
+            <span class="stat-lbl">20-20-20 Göz</span>
+            <strong id="todayEyeRests" class="stat-val">0</strong>
+          </div>
+        </div>
+        <div class="today-stat-card">
+          <span class="stat-ico">🧘</span>
+          <div>
+            <span class="stat-lbl">Mikro Mola</span>
+            <strong id="todayBreaks" class="stat-val">0</strong>
+          </div>
+        </div>
       </div>
     </section>
 
     <main class="main-grid">
-      <!-- Sol Panel: Aktif Kızıl Panda Maskot & Besleme Rehberi -->
-      <section class="card mascot-card" aria-label="Lumi Kızıl Panda Maskot Rehberi">
+      <!-- Sol Panel: 3D Mor Tilki Maskot & Besleme/Sevme Stüdyosu -->
+      <section class="card mascot-card" aria-label="Lumi 3D Mor Tilki Maskot Rehberi">
         <div class="mascot-top-row">
           <span id="petLevelBadge" class="pet-level-badge">🌟 Seviye 1</span>
           <div class="pet-xp-wrap" title="Seviye ilerlemesi">
@@ -59,24 +118,44 @@
             </div>
             <span id="petXpText" class="pet-xp-text">20 / 100 XP</span>
           </div>
-          <button id="petActionBtn" type="button" class="pet-pat-btn" title="Lumi'yi sev ve mutlu et">
-            🐾 Sev
+          <span id="mascotMoodTag" class="mascot-mood-tag">Sakin &amp; Dengeli</span>
+        </div>
+
+        <div class="fox-stage-shell">
+          <div id="mascotStage" class="mascot-stage" data-mood="calm" role="region" aria-label="3D Mor Tilki Lumi"></div>
+          <div class="fox-stage-hint">🖱️ 3D Tilkiyi döndürmek için sürükle</div>
+          <div id="foxParticleLayer" class="fox-particle-layer" aria-hidden="true"></div>
+        </div>
+
+        <!-- Belirgin Sevme & Hareket Aksiyon Barı -->
+        <div class="fox-action-bar">
+          <button id="petActionBtn" type="button" class="fox-hero-btn is-pet" title="Mor tilkini sev ve mutlu et">
+            <span class="btn-ico">💜</span>
+            <span>Tilkini Sev</span>
+            <span class="btn-bonus">+8 Mutluluk</span>
+          </button>
+          <button id="foxDanceBtn" type="button" class="fox-hero-btn is-play" title="Tilkini zıplat ve oynat">
+            <span class="btn-ico">🦊</span>
+            <span>Oynat</span>
+          </button>
+          <button id="foxSpinBtn" type="button" class="fox-hero-btn is-spin" title="Tilkiyi 360° döndür">
+            <span class="btn-ico">🌀</span>
+            <span>Döndür</span>
           </button>
         </div>
 
-        <div id="mascotStage" class="mascot-stage" data-mood="calm" role="button" tabindex="0" aria-label="Kızıl Panda Lumi (sevmek için tıkla)"></div>
-
         <div class="mascot-mood-row">
-          <span id="mascotMoodTag" class="mascot-mood-tag">Sakin &amp; Dengeli</span>
+          <span class="mood-preview-label">Duygu &amp; Hareket Önizleme:</span>
           <div class="mood-quick-pills" role="group" aria-label="Maskot duygu önizleme">
-            <button type="button" class="mood-pill-btn" data-preview-mood="happy" title="Mutlu">😊</button>
-            <button type="button" class="mood-pill-btn" data-preview-mood="sad" title="Üzgün">🥺</button>
-            <button type="button" class="mood-pill-btn" data-preview-mood="angry" title="Kızgın">😤</button>
+            <button type="button" class="mood-pill-btn" data-preview-mood="happy" title="Mutlu">😊 Mutlu</button>
+            <button type="button" class="mood-pill-btn" data-preview-mood="celebrate" title="Kutlama">🎉 Kutla</button>
+            <button type="button" class="mood-pill-btn" data-preview-mood="sad" title="Üzgün">🥺 Üzgün</button>
+            <button type="button" class="mood-pill-btn" data-preview-mood="angry" title="Kızgın">😤 Kızgın</button>
           </div>
         </div>
 
         <div id="mascotBubble" class="speech-bubble" aria-live="polite">
-          Merhaba! Ben Kızıl Pandan Lumi. Odak bloklarını tamamla, kazandığın yiyeceklerle beni besle!
+          Merhaba! Ben 3D Mor Tilkin Lumi. Odak bloklarını tamamla, kazandığın yiyeceklerle beni besle ve sev!
         </div>
 
         <!-- Tokluk & Mutluluk Barları -->
@@ -92,7 +171,7 @@
           </div>
           <div class="pet-vital-item">
             <div class="pet-vital-head">
-              <span>💛 Mutluluk</span>
+              <span>💜 Mutluluk</span>
               <strong id="petHappinessVal">75%</strong>
             </div>
             <div class="pet-vital-track">
@@ -101,24 +180,30 @@
           </div>
         </div>
 
-        <!-- Besleme Çantası -->
+        <!-- Belirgin Besleme Çantası -->
         <div class="pet-pantry" aria-label="Maskot Besleme Envanteri">
-          <div class="pet-pantry-title">Kızıl Pandanı Besle <span class="pet-pantry-hint">(Odak bitirince kazanılır)</span></div>
+          <div class="pet-pantry-header">
+            <div class="pet-pantry-title">🍽️ Mor Tilkini Besle</div>
+            <span class="pet-pantry-hint">Odak bitirince ödül kazan</span>
+          </div>
           <div class="pet-food-grid">
             <button type="button" class="food-btn" data-food="bamboo">
+              <span id="foodCountBamboo" class="food-count">2</span>
               <span class="food-emoji" aria-hidden="true">🎋</span>
               <span class="food-name">Bambu</span>
-              <span id="foodCountBamboo" class="food-count">2</span>
+              <span class="food-bonus">+20 Tokluk · +15 XP</span>
             </button>
             <button type="button" class="food-btn" data-food="apple">
+              <span id="foodCountApple" class="food-count">1</span>
               <span class="food-emoji" aria-hidden="true">🍎</span>
               <span class="food-name">Elma</span>
-              <span id="foodCountApple" class="food-count">1</span>
+              <span class="food-bonus">+30 Tokluk · +25 XP</span>
             </button>
             <button type="button" class="food-btn" data-food="berry">
+              <span id="foodCountBerry" class="food-count">0</span>
               <span class="food-emoji" aria-hidden="true">🍓</span>
               <span class="food-name">Altın Çilek</span>
-              <span id="foodCountBerry" class="food-count">0</span>
+              <span class="food-bonus">+45 Tokluk · +45 XP</span>
             </button>
           </div>
         </div>
@@ -222,7 +307,12 @@
             <h2 class="checkin-title">Odak & Mola Zamanlayıcısı</h2>
             <p class="checkin-desc">Ritmini seç, 20-20-20 göz korumasıyla dengeli odaklan.</p>
           </div>
-          <span id="timerPhaseBadge" class="phase-badge" data-phase="idle">Hazır</span>
+          <div class="timer-header-actions">
+            <button id="timerFullscreenBtn" type="button" class="ghost-btn fs-trigger-btn" title="Tam ekran geri sayım modunu aç">
+              ⛶ Tam Ekran
+            </button>
+            <span id="timerPhaseBadge" class="phase-badge" data-phase="idle">Hazır</span>
+          </div>
         </div>
 
         <div class="preset-bar" role="group" aria-label="Zamanlayıcı ritim seçenekleri">
@@ -376,6 +466,44 @@
         <div id="breakStatus" class="status-message" aria-live="polite"></div>
       </article>
     </section>
+
+    <!-- Düzenlenebilir Yapılacaklar (To-Do) Listesi -->
+    <section id="todoSection" class="card todo-card" aria-label="Yapılacaklar Listesi">
+      <div class="todo-header">
+        <div>
+          <h2 class="checkin-title">📝 Yapılacaklar Listesi</h2>
+          <p class="checkin-desc">Görev ekle, düzenle, tamamla veya doğrudan odak bloğu hedefine aktar.</p>
+        </div>
+        <div class="todo-header-right">
+          <span id="todoProgressBadge" class="todo-progress-badge">0 / 0 tamamlandı</span>
+          <button id="todoClearDoneBtn" type="button" class="ghost-btn todo-clear-btn">Tamamlananları Temizle</button>
+        </div>
+      </div>
+
+      <form id="todoAddForm" class="todo-add-form">
+        <input
+          id="todoNewInput"
+          type="text"
+          class="todo-input"
+          maxlength="120"
+          placeholder="Yeni görev yaz... (ör: API dokümantasyonunu tamamla)"
+          aria-label="Yeni yapılacak görev"
+          required
+        />
+        <button id="todoAddBtn" type="submit" class="primary-btn todo-add-btn">+ Ekle</button>
+      </form>
+
+      <div class="todo-filter-bar" role="group" aria-label="Görev filtresi">
+        <button type="button" class="todo-filter-btn is-active" data-todo-filter="all">Tümü</button>
+        <button type="button" class="todo-filter-btn" data-todo-filter="active">Aktif</button>
+        <button type="button" class="todo-filter-btn" data-todo-filter="done">Tamamlanan</button>
+      </div>
+
+      <ul id="todoList" class="todo-list" aria-live="polite"></ul>
+      <div id="todoEmptyState" class="todo-empty" hidden>
+        Henüz görev yok. Yukarıdan ilk hedefini ekleyebilirsin! ✨
+      </div>
+    </section>
     </div>
 
     <!-- Faz 5: Haftalık Trend & Rozetler Sekmesi -->
@@ -470,9 +598,51 @@
     </div>
   </div>
 
+  <!-- Tam Ekran Odak Geri Sayım Modu -->
+  <div id="fullscreenTimerOverlay" class="fs-timer-overlay" hidden role="dialog" aria-modal="true" aria-label="Tam Ekran Odak Sayacı">
+    <div class="fs-timer-topbar">
+      <div class="fs-brand-pill">🦊 LumiFlow Odak Modu</div>
+      <span id="fsPhaseBadge" class="phase-badge" data-phase="focus">Odak Aktif</span>
+      <button id="fsExitBtn" type="button" class="fs-exit-btn" title="Tam ekrandan çık (ESC)">
+        ✕ Küçült (ESC)
+      </button>
+    </div>
+
+    <div class="fs-timer-center">
+      <div id="fsGoalPill" class="fs-goal-pill" hidden></div>
+
+      <div class="fs-ring-wrap">
+        <svg class="fs-ring-svg" viewBox="0 0 280 280" aria-hidden="true">
+          <circle class="fs-ring-bg" cx="140" cy="140" r="122"></circle>
+          <circle id="fsRingProgress" class="fs-ring-progress" cx="140" cy="140" r="122"></circle>
+        </svg>
+        <div class="fs-ring-inner">
+          <div id="fsTimerDisplay" class="fs-timer-display">25:00</div>
+          <div id="fsSubLabel" class="fs-sub-label">Odak · 25 dk / 5 dk mola</div>
+        </div>
+      </div>
+
+      <p id="fsMascotEncouragement" class="fs-encouragement">
+        🦊 Mor tilkin Lumi seninle birlikte odaklanıyor...
+      </p>
+
+      <div class="fs-controls">
+        <button id="fsStartPauseBtn" type="button" class="primary-btn fs-main-btn">Duraklat</button>
+        <button id="fsAmbientBtn" type="button" class="ghost-btn fs-ctrl-btn">🎧 Ortam Sesi</button>
+        <button id="fsCompleteBtn" type="button" class="secondary-btn fs-ctrl-btn">✓ Oturumu Bitir</button>
+        <button id="fsResetBtn" type="button" class="ghost-btn fs-ctrl-btn">↺ Sıfırla</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="/static/js/fox3d.js"></script>
+  <script src="/static/js/pet_customizer.js"></script>
+  <script src="/static/js/break_studio.js"></script>
   <script src="/static/js/mascot.js"></script>
   <script src="/static/js/checkin.js"></script>
   <script src="/static/js/timer.js"></script>
+  <script src="/static/js/todo.js"></script>
   <script src="/static/js/insights.js"></script>
 </body>
 </html>

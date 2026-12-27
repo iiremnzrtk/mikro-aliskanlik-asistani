@@ -1,0 +1,120 @@
+/* 3D Maskot Karakter Seçici & İsim Verme Barı */
+.pet-customizer-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(237, 228, 250, 0.42);
+  border: 1px solid rgba(216, 199, 240, 0.65);
+}
+
+.pet-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pet-identity-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  font-size: 0.94rem;
+  color: var(--text-plum, #3B2D4A);
+}
+
+.pet-species-tag {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--text-muted, #6E5D80);
+}
+
+.pet-rename-btn {
+  border: 1px solid rgba(110, 93, 128, 0.25);
+  background: #FFFFFF;
+  color: var(--text-plum, #3B2D4A);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.pet-rename-btn:hover {
+  background: var(--surface-lilac, #EDE4FA);
+}
+
+.pet-rename-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.pet-rename-form[hidden] {
+  display: none !important;
+}
+
+.pet-rename-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(126, 77, 242, 0.35);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-plum, #3B2D4A);
+  background: #FFFFFF;
+}
+
+.pet-rename-save {
+  border: none;
+  background: #7E4DF2;
+  color: #FFFFFF;
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pet-species-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.species-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 11px;
+  border: 1px solid rgba(216, 199, 240, 0.85);
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--text-plum, #3B2D4A);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.species-btn:hover {
+  background: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+.species-btn.is-active {
+  background: linear-gradient(135deg, #7E4DF2 0%, #9F6BFF 100%);
+  color: #FFFFFF;
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(126, 77, 242, 0.25);
+}
